@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -14,6 +15,7 @@ namespace CampaignPoE2
         public string Name { get; set; }          // tên vùng trong game (tiếng Anh) — dùng để tự nhận từ log
         public bool Town { get; set; }
         public bool Skippable { get; set; }       // cả vùng bỏ qua được khi rush
+        public string Move { get; set; }          // lộ trình di chuyển trong / ra khỏi vùng
         public string[] Must { get; set; } = Array.Empty<string>();
         public string[] Reward { get; set; } = Array.Empty<string>();
         public string[] Optional { get; set; } = Array.Empty<string>();
@@ -54,6 +56,72 @@ namespace CampaignPoE2
         {
             var m = Entered.Match(logLine);
             return m.Success ? m.Groups["z"].Value : null;
+        }
+    }
+
+    // Tiến độ: ô đã tích, vùng đang đứng, vùng còn nợ việc. Lưu trong Settings.
+    public class Progress
+    {
+        readonly IReadOnlyList<Zone> _zones;
+        readonly Settings _s;
+
+        public Progress(IReadOnlyList<Zone> zones, Settings s)
+        {
+            _zones = zones; _s = s;
+            _s.Done ??= new();
+            _s.Debts ??= new();
+            _s.Index = Math.Clamp(_s.Index, 0, zones.Count - 1);
+            _s.Debts.RemoveAll(i => i < 0 || i >= zones.Count || Complete(i));
+        }
+
+        string Key(int zone, int task) => $"{_zones[zone].Act}|{_zones[zone].Name}|{_zones[zone].Must[task]}";
+        public bool IsDone(int zone, int task) => _s.Done.Contains(Key(zone, task));
+        public bool Complete(int zone) => Enumerable.Range(0, _zones[zone].Must.Length).All(t => IsDone(zone, t));
+        public int NextTask(int zone) => Enumerable.Range(0, _zones[zone].Must.Length).Where(t => !IsDone(zone, t)).DefaultIfEmpty(-1).First();
+
+        // Tích / bỏ tích. Tích xong việc cuối của vùng đang đứng thì tự sang vùng sau.
+        public void Toggle(int zone, int task)
+        {
+            if (!_s.Done.Add(Key(zone, task))) { _s.Done.Remove(Key(zone, task)); return; }
+            if (!Complete(zone)) return;
+            _s.Debts.Remove(zone);
+            if (zone == _s.Index && zone + 1 < _zones.Count) _s.Index = zone + 1;
+        }
+
+        public void FinishAll(int zone)
+        {
+            for (int t = 0; t < _zones[zone].Must.Length; t++) _s.Done.Add(Key(zone, t));
+            _s.Debts.Remove(zone);
+        }
+
+        public void Dismiss(int zone) => _s.Debts.Remove(zone);
+
+        // Chuyển vùng; rời vùng còn việc chưa tích thì ghi nợ để hỏi.
+        public void MoveTo(int index, bool ask)
+        {
+            index = Math.Clamp(index, 0, _zones.Count - 1);
+            if (index == _s.Index) return;
+            if (ask && !Complete(_s.Index)) { _s.Debts.Remove(_s.Index); _s.Debts.Add(_s.Index); }
+            _s.Debts.Remove(index);
+            _s.Index = index;
+        }
+
+        // Game báo vừa vào vùng `name`.
+        public bool Enter(string name)
+        {
+            // Vào lại vùng đầu tiên khi đã đi xa = nhân vật mới.
+            if (_s.Index > 3 && Guide.Normalize(name) == Guide.Normalize(_zones[0].Name)) { Reset(); return true; }
+            int i = Guide.Match(_zones, _s.Index, name);
+            if (i < 0 || (i < _s.Index && Complete(i))) return false;
+            MoveTo(i, true);
+            return true;
+        }
+
+        public void Reset()
+        {
+            _s.Done.Clear();
+            _s.Debts.Clear();
+            _s.Index = 0;
         }
     }
 
@@ -103,6 +171,8 @@ namespace CampaignPoE2
         public bool ShowOptional { get; set; }
         public bool Locked { get; set; }
         public string LogPath { get; set; }
+        public HashSet<string> Done { get; set; } = new();
+        public List<int> Debts { get; set; } = new();
 
         public static Settings Load(string path)
         {

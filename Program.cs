@@ -59,6 +59,21 @@ namespace CampaignPoE2
                 int jungle = At("Jungle Ruins");
                 Check(Guide.Match(z, At("The Venom Crypts"), "Jungle Ruins") == jungle, "side zone return stays near");
 
+                var st = new Settings { Index = At("The Red Vale") };
+                var p = new Progress(z, st);
+                int clear = st.Index;
+                p.Toggle(clear, 0);
+                Check(st.Index == clear, "one tick stays");
+                Check(p.Enter("The Grelwood") && st.Index == clear + 1 && st.Debts.SequenceEqual(new[] { clear }), "leaving unfinished zone asks");
+                p.FinishAll(clear);
+                Check(st.Debts.Count == 0, "finish all clears question");
+                Check(!p.Enter("The Red Vale") && st.Index == clear + 1, "finished zone does not pull back");
+                for (int t = 0; t < z[clear + 1].Must.Length; t++) p.Toggle(clear + 1, t);
+                Check(st.Index == clear + 2 && st.Debts.Count == 0, "all ticked advances");
+                st.Index = At("Freythorn");
+                Check(p.Enter("The Riverbank") && st.Index == 0 && st.Done.Count == 0, "new character resets");
+                Check(Guide.ParseZone("2026/12/10 21:17:29 1 a [INFO Client 1] [SCENE] Set Source [(null)]") == "(null)" && !p.Enter("(null)"), "null scene ignored");
+
                 var log = Path.Combine(outDir, "selftest.log");
                 File.WriteAllText(log, "old\n");
                 var tail = new LogTail();
@@ -70,7 +85,7 @@ namespace CampaignPoE2
                 File.Delete(log);
 
                 _ = new Application();
-                var settings = new Settings { Index = At("Freythorn"), ShowOptional = true };
+                var settings = new Settings { Index = At("Freythorn"), ShowOptional = true, Debts = new() { At("Clearfell") } };
                 var window = new Overlay(z, settings, Path.Combine(outDir, "selftest-settings.json"));
                 var root = (FrameworkElement)window.Content;
                 window.Content = null;
