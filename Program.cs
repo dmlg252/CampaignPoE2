@@ -44,7 +44,7 @@ namespace CampaignPoE2
             using var full = new System.Drawing.Bitmap(image);
             var area = Ocr.TrackerArea(0, 0, full.Width, full.Height);
             using var shot = full.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            var lines = System.Threading.Tasks.Task.Run(() => Ocr.Read(shot)).Result;
+            var lines = System.Threading.Tasks.Task.Run(() => Ocr.Read(shot, full.Height)).Result;
             var tracker = Tracker.Load();
             var found = Enumerable.Range(1, 6).SelectMany(act => tracker.Parse(lines, act).Select(x => $"act {act}: {x.Key} bước {x.Value}"));
             File.WriteAllLines(output, lines.Append("---").Concat(found));
@@ -72,7 +72,7 @@ namespace CampaignPoE2
                 g.Clear(System.Drawing.Color.FromArgb(20, 18, 16));
                 for (int i = 0; i < lines.Length; i++) g.DrawString(lines[i], font, System.Drawing.Brushes.Silver, 12, 12 + i * 30);
             }
-            var read = System.Threading.Tasks.Task.Run(() => Ocr.Read(bmp)).Result;
+            var read = System.Threading.Tasks.Task.Run(() => Ocr.Read(bmp, 1080)).Result;
             check(tracker.Parse(read, 1).GetValueOrDefault("TheMiller", -1) == 4, "ocr read: " + string.Join(" / ", read));
 
             // Hai lượt đọc giống nhau thì tích việc giết boss Miller.
@@ -97,6 +97,7 @@ namespace CampaignPoE2
                 Check(z.All(x => !string.IsNullOrWhiteSpace(x.Name) && x.Must.Length > 0), "every zone needs a name and a step");
                 int At(string n, int from = 0) => z.FindIndex(from, x => x.Name == n);
                 CheckAutoTick(z, Check);
+                Simulate.Run(z, Check, outDir);
 
                 Check(Guide.ParseZone("2026/12/10 10:00:00 1 a [INFO Client 1] : You have entered Clearfell.") == "Clearfell", "parse entered");
                 Check(Guide.ParseZone("2026/12/10 10:00:00 1 a [INFO Client 1] [SCENE] Set Source [The Grelwood]") == "The Grelwood", "parse scene");

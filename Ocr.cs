@@ -21,6 +21,10 @@ namespace CampaignPoE2
 
         public static bool Available => Engine != null;
 
+        // Dùng lại bộ đệm (mỗi lúc chỉ một lượt đọc) để khỏi xin vài MB mỗi 2 giây.
+        static byte[] _bytes = Array.Empty<byte>();
+        static int _reads;
+
         // Vùng bảng nhiệm vụ: cạnh phải, dưới minimap.
         public static Rectangle TrackerArea(int x, int y, int width, int height) =>
             new(x + width * 3 / 4, y + height * 12 / 100, width / 4, height * 55 / 100);
@@ -34,10 +38,11 @@ namespace CampaignPoE2
         }
 
         // Các dòng chữ, từ trên xuống.
-        public static async Task<List<string>> Read(Bitmap source)
+        public static async Task<List<string>> Read(Bitmap source, int gameHeight)
         {
-            // Chữ trong game nhỏ: phóng đôi cho dễ nhận, trong giới hạn của bộ đọc.
-            double scale = Math.Min(2.0, (double)OcrEngine.MaxImageDimension / Math.Max(source.Width, source.Height));
+            // Chữ trong game cao theo màn hình: màn nhỏ phóng đôi cho dễ nhận, màn lớn giữ nguyên đỡ tốn máy.
+            double scale = Math.Clamp(2160.0 / gameHeight, 1.0, 2.0);
+            scale = Math.Min(scale, (double)OcrEngine.MaxImageDimension / Math.Max(source.Width, source.Height));
             using var big = new Bitmap((int)(source.Width * scale), (int)(source.Height * scale), PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(big))
             {
@@ -46,13 +51,17 @@ namespace CampaignPoE2
             }
 
             var data = big.LockBits(new Rectangle(0, 0, big.Width, big.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
-            var bytes = new byte[data.Stride * data.Height];
-            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+            int length = data.Stride * data.Height;
+            if (_bytes.Length < length) _bytes = new byte[length];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, _bytes, 0, length);
             big.UnlockBits(data);
 
-            using var soft = SoftwareBitmap.CreateCopyFromBuffer(bytes.AsBuffer(), BitmapPixelFormat.Bgra8, big.Width, big.Height);
+            using var soft = SoftwareBitmap.CreateCopyFromBuffer(_bytes.AsBuffer(0, length), BitmapPixelFormat.Bgra8, big.Width, big.Height);
             var result = await Engine.RecognizeAsync(soft);
-            return result.Lines.OrderBy(l => l.Words[0].BoundingRect.Y).Select(l => l.Text).ToList();
+            var lines = result.Lines.OrderBy(l => l.Words[0].BoundingRect.Y).Select(l => l.Text).ToList();
+            // Kết quả đọc giữ bộ nhớ phía Windows mà bộ dọn rác không thấy: dọn định kỳ kẻo RAM phình.
+            if (++_reads % 10 == 0) { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }
+            return lines;
         }
     }
 }

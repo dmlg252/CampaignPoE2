@@ -55,7 +55,8 @@ namespace CampaignPoE2
         bool _userHidden, _dragging, _peek;
         string _warning = "";
         int _tick;
-        readonly Tracker _tracker = Tracker.Load();
+        Tracker _tracker;                // nạp khi cần, để mở app không phải chờ
+        DispatcherTimer _timer;
         bool _reading;
 
         public Overlay(List<Zone> zones, Settings settings, string settingsPath)
@@ -117,11 +118,14 @@ namespace CampaignPoE2
             FindLog();
             SetLocked(_settings.Locked);
             // Alt-tab vào / ra game: hiện, ẩn ngay chứ không đợi nhịp đồng hồ.
-            _onForeground = (_, _, _, _, _, _, _) => Follow();
+            _onForeground = (_, _, _, _, _, _, _) => { if (!GameRunning && FrontIsGame()) FindLog(); Follow(); };
             _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _onForeground, 0, 0, 0);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(TickMs) };
-            timer.Tick += (_, _) => Poll();
-            timer.Start();
+            _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(TickMs) };
+            _timer.Tick += (_, _) => Poll();
+            _timer.Start();
+            // Nhường CPU cho game.
+            using var self = Process.GetCurrentProcess();
+            self.PriorityClass = ProcessPriorityClass.BelowNormal;
         }
 
         void BuildTray()
@@ -181,7 +185,7 @@ namespace CampaignPoE2
 
         void Reset(bool actOnly)
         {
-            _tracker.Reset();
+            _tracker?.Reset();
             if (actOnly) _progress.ResetAct(); else _progress.Reset();
             Changed();
         }
@@ -268,10 +272,25 @@ namespace CampaignPoE2
         void Poll()
         {
             _tick++;
-            if (_tick % 6 == 0) FindLog();          // 3 giây
+            bool running = GameRunning;
+            // Không có game thì ngủ thưa; bấm sang cửa sổ game là nhận ra ngay nhờ _onForeground.
+            var wait = TimeSpan.FromMilliseconds(running ? TickMs : TickMs * 4);
+            if (_timer.Interval != wait) _timer.Interval = wait;
+            if (_tick % (running ? 6 : 3) == 0) FindLog();  // 3 giây / 6 giây
             Follow();
-            if (GameRunning || _tick % 4 == 0) ReadLog();   // không có game thì 2 giây ngó một lần
-            if (_tick % 4 == 0) ReadScreen();               // 2 giây
+            ReadLog();
+            if (running && _tick % 4 == 0) ReadScreen();    // 2 giây
+        }
+
+        bool FrontIsGame()
+        {
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
+            try
+            {
+                using var p = Process.GetProcessById((int)front);
+                return p.ProcessName.StartsWith("PathOfExile", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) { return false; }
         }
 
         // Chỉ đọc màn hình khi game đang ở trước mặt.
@@ -283,9 +302,21 @@ namespace CampaignPoE2
             _reading = true;
             try
             {
-                using var shot = Ocr.Capture(Ocr.TrackerArea(origin.X, origin.Y, size.Right, size.Bottom));
-                var lines = await System.Threading.Tasks.Task.Run(() => Ocr.Read(shot));
-                if (_tracker.Feed(lines, _zones, _settings, _progress)) Changed();
+                _tracker ??= Tracker.Load();
+                var area = Ocr.TrackerArea(origin.X, origin.Y, size.Right, size.Bottom);
+                int height = size.Bottom;
+                // Đọc 2 lượt cách nhau 0,3 giây khi thấy khác lần trước, để tích ngay chứ không đợi nhịp sau.
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    var lines = await System.Threading.Tasks.Task.Run(async () =>
+                    {
+                        using var shot = Ocr.Capture(area);
+                        return await Ocr.Read(shot, height);
+                    });
+                    if (_tracker.Feed(lines, _zones, _settings, _progress)) Changed();
+                    if (!_tracker.Unsure) break;
+                    await System.Threading.Tasks.Task.Delay(300);
+                }
             }
             // Màn hình khoá / chụp hụt: bỏ lượt này.
             catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is System.Runtime.InteropServices.COMException || e is ArgumentException) { }

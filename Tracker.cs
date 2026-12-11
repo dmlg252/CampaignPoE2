@@ -35,18 +35,20 @@ namespace CampaignPoE2
         public IEnumerable<AutoRule> Rules => _rules.Values;
         public IEnumerable<Quest> Quests => _quests;
 
+        public bool Unsure { get; private set; }    // lượt vừa đọc khác lượt trước
+
         // Chơi lại (reset): cho tự tích lại từ đầu.
         public void Reset() { _ticked.Clear(); _last.Clear(); }
 
         static string Letters(string s) => new(s.ToLowerInvariant().Where(c => c >= 'a' && c <= 'z').ToArray());
 
-        // Tìm `pattern` gần đúng trong `text`: trả vị trí kết thúc, -1 nếu sai quá 1/10 số chữ.
+        // Tìm `pattern` gần đúng trong `text`: trả vị trí kết thúc, -1 nếu sai quá 1/7 số chữ (ít nhất cho sai 1).
         static int Find(string text, string pattern)
         {
             int m = pattern.Length;
             if (m == 0) return -1;
             var col = Enumerable.Range(0, m + 1).ToArray();
-            int best = m / 10 + 1, end = -1;
+            int best = Math.Max(1, m / 7) + 1, end = -1;
             for (int j = 0; j < text.Length; j++)
             {
                 int diag = col[0];
@@ -100,6 +102,7 @@ namespace CampaignPoE2
         {
             var seen = Parse(lines, zones[s.Index].Act);
             var sure = seen.Where(x => _last.TryGetValue(x.Key, out int o) && o == x.Value).ToDictionary(x => x.Key, x => x.Value);
+            Unsure = sure.Count < seen.Count;
             _last = seen;
             if (sure.Count == 0) return false;
 

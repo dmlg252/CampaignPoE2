@@ -13,6 +13,11 @@
     <!-- Bớt luồng dọn rác nền và trả RAM thừa cho máy. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredCompilation>true</TieredCompilation>
+    <!-- Biên dịch sẵn ra mã máy để mở app nhanh; bỏ tiếng khác của WPF cho nhẹ. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <None Update="guide.json" CopyToOutputDirectory="PreserveNewest" />
