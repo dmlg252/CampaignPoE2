@@ -34,6 +34,8 @@ App đọc `logs\Client.txt` của PoE2 (chỉ đọc) và tự nhảy tới vù
 ## Ký hiệu
 `▶` làm ngay · `☐` còn lại · `★` thưởng quan trọng · `○` tuỳ chọn
 
+Thưởng quan trọng hiện thành **nhãn màu** dưới tên vùng (vàng = Weapon Set, xanh = Spirit, đỏ/lam = res, tím = buff, Charm); dòng "Tiếp:" báo trước thưởng của vùng sau. Nút `✕` chỉ thu app về khay, thoát hẳn bằng menu khay → **Thoát**.
+
 ## Sửa nội dung
 Đặt `guide.json` đã sửa cạnh file exe để ghi đè bản có sẵn. Khi phát triển: `verify.ps1` để kiểm tra, `release.ps1` để đóng gói exe.
 

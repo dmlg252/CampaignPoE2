@@ -73,6 +73,30 @@ namespace CampaignPoE2
             BonusRules.Select(r => (m: z.Must.Concat(z.Reward).Select(t => r.text.Match(t)).FirstOrDefault(m => m.Success), r.log))
                 .Where(x => x.m != null).Select(x => (x.m.Value, x.log)).ToList();
 
+        // Thưởng đáng chú ý để làm nổi bật trên bảng: (chuỗi trong guide.json, màu).
+        static readonly (Regex text, string color)[] MarkRules =
+        {
+            (new(@"\d+ điểm Weapon Set"), "#FFD24A"),
+            (new(@"\+(30 )?Spirit"), "#7FE6FF"),
+            (new(@"\+\d+% Cold res"), "#A8CCFF"),
+            (new(@"\+\d+% Fire res"), "#FF9A7A"),
+            (new(@"\+\d+% Lightning res"), "#FFF07A"),
+            (new(@"\+\d+ Life"), "#FF9FB0"),
+            (new(@"\+\d+% Mana(?= \()"), "#AAB8FF"),
+            (new(@"\+1 ô Charm"), "#C9A0FF"),
+            (new(@"\+\d+% hồi Life/Mana từ Flask"), "#C9A0FF"),
+            (new(@"[Aa]scension \d"), "#FF9FE5"),
+            (new(@"buff vĩnh viễn"), "#C9A0FF"),
+        };
+
+        public static List<(string label, string color, bool optional)> Marks(Zone z) =>
+            MarkRules.SelectMany(r =>
+                    z.Must.Concat(z.Reward).Select(t => (m: r.text.Match(t), optional: false))
+                        .Concat(z.Optional.Select(t => (m: r.text.Match(t), optional: true)))
+                        .Where(x => x.m.Success).Take(1)
+                        .Select(x => (x.m.Value, r.color, x.optional)))
+                .ToList();
+
         // Mẹo rush theo cấp nhân vật.
         public static string Tip(int level, bool town)
         {

@@ -100,7 +100,7 @@ namespace CampaignPoE2
             var fold = Button("—", ToggleCollapsed);
             _fold = (TextBlock)fold.Child;
             buttons.Children.Add(fold);
-            buttons.Children.Add(Button("✕", Close));
+            buttons.Children.Add(Button("✕", HideToTray));
             bar.Children.Add(buttons);
             _header.TextWrapping = TextWrapping.Wrap; _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.TextSize - 1;
             _header.Margin = new Thickness(8, 3, 4, 2); _header.VerticalAlignment = VerticalAlignment.Center;
@@ -147,9 +147,20 @@ namespace CampaignPoE2
         void SetPeek(bool peek)
         {
             _peek = peek;
-            if (peek) _userHidden = false;
+            if (peek) _userHidden = false;   // HideToTray gọi SetPeek(false) nên vẫn giữ trạng thái ẩn
             ApplyMouse();
             Follow();
+        }
+
+        // Nút ✕: chỉ thu về khay, thoát hẳn bằng menu khay.
+        bool _toldTray;
+        void HideToTray()
+        {
+            _userHidden = true;
+            SetPeek(false);
+            if (_toldTray) return;
+            _toldTray = true;
+            _tray?.ShowBalloonTip(4000, "CampaignPoE2", "Đã thu về khay. Bấm icon để mở lại; chuột phải → Thoát để tắt hẳn.", Forms.ToolTipIcon.Info);
         }
 
         void ApplyMouse()
@@ -229,6 +240,7 @@ namespace CampaignPoE2
                 FontSize = _settings.TextSize + 3,
                 FontWeight = FontWeights.Bold,
             });
+            RewardBadges(z);
             // Chỉ hiện việc còn lại; việc kế tiếp nổi bật nhất.
             int now = _progress.NextTask(_settings.Index);
             for (int t = 0; t < z.Must.Length; t++)
@@ -251,13 +263,32 @@ namespace CampaignPoE2
             var next = _settings.Index + 1 < _zones.Count ? _zones[_settings.Index + 1] : null;
             _body.Children.Add(new TextBlock
             {
-                Text = next == null ? "Hết chiến dịch — chúc farm vui." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}",
+                Text = next == null ? "Hết chiến dịch — chúc farm vui." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}"
+                    + string.Concat(Guide.Marks(next).Select(m => $"  ★ {m.label}")),
                 Foreground = Brush("#7FD48A"),
                 Margin = new Thickness(0, 4, 0, 0),
                 TextWrapping = TextWrapping.Wrap,
             });
             _status.Text = ((_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "") + _warning).Trim();
             _status.Visibility = small || _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // Thưởng quan trọng của vùng: nhãn màu đặc, mỗi loại một màu.
+        void RewardBadges(Zone z)
+        {
+            var marks = Guide.Marks(z);
+            if (marks.Count == 0) return;
+            var row = new WrapPanel();
+            foreach (var (label, color, optional) in marks)
+                row.Children.Add(new Border
+                {
+                    Background = Brush(color),
+                    CornerRadius = new CornerRadius(3),
+                    Padding = new Thickness(6, 1, 6, 2),
+                    Margin = new Thickness(0, 2, 4, 2),
+                    Child = new TextBlock { Text = $"★ {label}{(optional ? " (tuỳ chọn)" : "")}", Foreground = Brushes.Black, FontWeight = FontWeights.Bold },
+                });
+            _body.Children.Add(row);
         }
 
         // ↺: chọn làm lại act đang đứng hay cả chiến dịch (bước chọn này chống bấm nhầm).

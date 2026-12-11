@@ -84,6 +84,9 @@ namespace CampaignPoE2
                 Check(Guide.ParseReceived("x [INFO Client 1] #bob: i have received 2 Weapon Set") == null, "chat reward ignored");
                 Check(z.Sum(x => Guide.Bonuses(x).Count) >= 15, "bonus rules cover guide");
 
+                Check(Guide.Marks(z[At("Freythorn")]).Any(m => m.label == "+30 Spirit"), "reward badge");
+                Check(Guide.Marks(z[At("Abandoned Prison")]).Any(m => m.optional), "optional reward badge");
+
                 int two = z.FindIndex(x => x.Act == 2);
                 p.FinishAll(0); p.FinishAll(two); st.Index = two + 3;
                 p.ResetAct();
