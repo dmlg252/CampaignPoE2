@@ -32,7 +32,7 @@ Chuột phải icon dưới khay hệ thống: chọn `Client.txt`, nhân vật 
 App đọc `logs\Client.txt` của PoE2 (chỉ đọc) và tự nhảy tới vùng bạn vừa vào. Không tự nhận được thì chọn file qua menu khay.
 
 ## Ký hiệu
-`▶` làm ngay · `☐` còn lại · `★` thưởng quan trọng · `○` tuỳ chọn
+Vòng tròn vàng = việc làm ngay (bấm khi xong) · vòng xám = còn lại · `★` thưởng quan trọng · `▸ Tuỳ chọn` bấm để mở
 
 Thưởng quan trọng hiện thành **nhãn màu** dưới tên vùng (vàng = Weapon Set, xanh = Spirit, đỏ/lam = res, tím = buff, Charm); dòng "Tiếp:" báo trước thưởng của vùng sau. Nút `✕` chỉ thu app về khay, thoát hẳn bằng menu khay → **Thoát**.
 

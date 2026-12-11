@@ -15,7 +15,7 @@ using Forms = System.Windows.Forms;
 
 namespace CampaignPoE2
 {
-    public class Overlay : Window
+    public partial class Overlay : Window
     {
         const int GWL_EXSTYLE = -20, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
         const uint MOD_ALT = 1, MOD_CONTROL = 2;
@@ -62,7 +62,9 @@ namespace CampaignPoE2
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
-            Width = settings.PanelWidth; Opacity = 0;   // Follow() cho hiện khi thấy game FontFamily = new FontFamily("Segoe UI"); FontSize = settings.TextSize;
+            Width = settings.PanelWidth; Opacity = 0;   // Follow() cho hiện khi thấy game
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = settings.TextSize - 3;
+            UseLayoutRounding = true;
             Left = settings.Left; Top = settings.Top;
             // Màn hình đổi → kéo cửa sổ về vùng nhìn thấy.
             if (Left < SystemParameters.VirtualScreenLeft || Left > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50) Left = 20;
@@ -86,43 +88,6 @@ namespace CampaignPoE2
 
             SourceInitialized += (_, _) => OnReady();
             Closed += (_, _) => OnClosedCleanup();
-        }
-
-        UIElement BuildLayout()
-        {
-            var bar = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-            DockPanel.SetDock(buttons, Dock.Right);
-            buttons.Children.Add(Button("◀", () => Go(_settings.Index - 1)));
-            buttons.Children.Add(Button("▶", () => Go(_settings.Index + 1)));
-            buttons.Children.Add(Button("↺", () => { _askReset = !_askReset; Render(); }));
-            _fullOnly.AddRange(buttons.Children.Cast<UIElement>());
-            var fold = Button("—", ToggleCollapsed);
-            _fold = (TextBlock)fold.Child;
-            buttons.Children.Add(fold);
-            buttons.Children.Add(Button("✕", HideToTray));
-            bar.Children.Add(buttons);
-            _header.TextWrapping = TextWrapping.Wrap; _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.TextSize - 1;
-            _header.Margin = new Thickness(8, 3, 4, 2); _header.VerticalAlignment = VerticalAlignment.Center;
-            bar.Children.Add(_header);
-            bar.MouseLeftButtonDown += (_, _) => Drag();
-
-            _body.Margin = new Thickness(8, 0, 8, 6);
-            _status.Foreground = Brush("#FF9F6B"); _status.FontSize = _settings.TextSize - 2;
-            _status.Margin = new Thickness(8, 0, 8, 4); _status.TextWrapping = TextWrapping.Wrap;
-
-            var root = new StackPanel { Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 } };
-            root.Children.Add(bar); root.Children.Add(_body); root.Children.Add(_status);
-            // Nền mờ dần sang phải, giống bảng nhiệm vụ trong game.
-            byte a = (byte)(Math.Clamp(_settings.Shade, 0.05, 1) * 255);
-            var box = new Border
-            {
-                Background = new LinearGradientBrush(Color.FromArgb(a, 8, 8, 10), Color.FromArgb((byte)(a / 3), 8, 8, 10), 0),
-                BorderBrush = Brush("#99E8C27A"),
-                BorderThickness = new Thickness(2, 0, 0, 0),
-                Child = root,
-            };
-            return box;
         }
 
         // Kéo thả: nhớ vị trí theo tỉ lệ cửa sổ game.
@@ -161,154 +126,13 @@ namespace CampaignPoE2
             SetWindowLong(_hwnd, GWL_EXSTYLE, _settings.Locked && !_peek ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT);
         }
 
-        static SolidColorBrush Brush(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
-
-        // Mọi thứ bấm được đều là một ô có viền vàng, rê chuột thì sáng lên.
-        static Border Chip(UIElement content, Action click, bool strong = false)
-        {
-            var idle = Brush(strong ? "#66E8A93C" : "#33FFFFFF");
-            var box = new Border
-            {
-                Child = content,
-                Background = idle,
-                Cursor = Cursors.Hand,
-                BorderBrush = Brush(strong ? "#FFFFC857" : "#99E8C27A"),
-                BorderThickness = new Thickness(strong ? 2 : 1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 2, 6, 3),
-                Margin = new Thickness(0, 2, 4, 2),
-            };
-            box.MouseEnter += (_, _) => box.Background = Brush("#99E8A93C");
-            box.MouseLeave += (_, _) => box.Background = idle;
-            box.MouseLeftButtonDown += (_, e) => { e.Handled = true; click(); };
-            return box;
-        }
-
-        static Border Button(string text, Action click) =>
-            Chip(new TextBlock { Text = text, Foreground = Brushes.White }, click);
-
-        DockPanel Line(string mark, string text, string color, bool bold = false)
-        {
-            var row = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
-            var bullet = new TextBlock { Text = mark, Width = 16, Foreground = Brush(color) };
-            DockPanel.SetDock(bullet, Dock.Left);
-            row.Children.Add(bullet);
-            row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Brush(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal });
-            _body.Children.Add(row);
-            return row;
-        }
-
         void ToggleCollapsed() { _settings.Collapsed = !_settings.Collapsed; _askReset = false; Changed(); }
-
-        void Header()
-        {
-            var z = _zones[_settings.Index];
-            var act = _zones.Where(x => x.Act == z.Act).ToList();
-            var t = TimeSpan.FromSeconds(_settings.Seconds);
-            if (_settings.Collapsed) { _header.Text = $"{z.Name} · {act.IndexOf(z) + 1}/{act.Count}"; return; }
-            _header.Text = $"{(_settings.Locked ? "🔒 " : "")}Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}"
-                + (_settings.CharLevel > 0 ? $" · Lv {_settings.CharLevel}" : "")
-                + (_settings.AreaLevel > 0 && !_settings.InTown ? $"/vùng {_settings.AreaLevel}" : "")
-                + (_settings.Seconds > 0 ? $" · {(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : "");
-        }
-
-        public void Render()
-        {
-            var z = _zones[_settings.Index];
-            Header();
-            bool small = _settings.Collapsed;
-            Width = small ? 260 : _settings.PanelWidth;
-            foreach (var b in _fullOnly) b.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
-            _fold.Text = small ? "▢" : "—";
-            _body.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
-            _body.Children.Clear();
-            if (_askReset) ResetChoice();
-            Missed();
-            _body.Children.Add(new TextBlock
-            {
-                Text = z.Name + (z.Skippable ? "  (bỏ qua được)" : ""),
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Brush(z.Skippable ? "#9A9A9A" : "#E8C27A"),
-                FontSize = _settings.TextSize + 3,
-                FontWeight = FontWeights.Bold,
-            });
-            RewardBadges(z);
-            // Chỉ hiện việc còn lại; việc kế tiếp nổi bật nhất.
-            int now = _progress.NextTask(_settings.Index);
-            for (int t = 0; t < z.Must.Length; t++)
-                if (!_progress.IsDone(_settings.Index, t)) Task(_settings.Index, t, t == now);
-            if (now < 0) Line("✔", "Xong vùng này", "#7FD48A");
-            if (z.Move != null) Line("➜", z.Move, "#8FE3E8");
-            foreach (var s in z.Reward) Line("★", s, "#FFD24A");
-            Level();
-            if (_settings.ShowOptional) foreach (var s in z.Optional) Line("○", s, "#8FB8D8");
-            if (z.Optional.Length > 0)
-            {
-                var toggle = Button(_settings.ShowOptional ? "▴ Ẩn việc tuỳ chọn" : $"▾ Xem {z.Optional.Length} việc tuỳ chọn",
-                    () => { _settings.ShowOptional = !_settings.ShowOptional; Changed(); });
-                toggle.HorizontalAlignment = HorizontalAlignment.Left;
-                _body.Children.Add(toggle);
-            }
-            var tip = Guide.Tip(_settings.CharLevel, _settings.InTown);
-            if (tip != null) Line("💡", tip, "#B9C9A0");
-
-            var next = _settings.Index + 1 < _zones.Count ? _zones[_settings.Index + 1] : null;
-            _body.Children.Add(new TextBlock
-            {
-                Text = next == null ? "Hết chiến dịch — chúc farm vui." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}"
-                    + string.Concat(Guide.Marks(next).Select(m => $"  ★ {m.label}")),
-                Foreground = Brush("#7FD48A"),
-                Margin = new Thickness(0, 4, 0, 0),
-                TextWrapping = TextWrapping.Wrap,
-            });
-            _status.Text = ((_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "") + _warning).Trim();
-            _status.Visibility = small || _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        // Thưởng quan trọng của vùng: nhãn màu đặc, mỗi loại một màu.
-        void RewardBadges(Zone z)
-        {
-            var marks = Guide.Marks(z);
-            if (marks.Count == 0) return;
-            var row = new WrapPanel();
-            foreach (var (label, color, optional) in marks)
-                row.Children.Add(new Border
-                {
-                    Background = Brush(color),
-                    CornerRadius = new CornerRadius(3),
-                    Padding = new Thickness(6, 1, 6, 2),
-                    Margin = new Thickness(0, 2, 4, 2),
-                    Child = new TextBlock { Text = $"★ {label}{(optional ? " (tuỳ chọn)" : "")}", Foreground = Brushes.Black, FontWeight = FontWeights.Bold },
-                });
-            _body.Children.Add(row);
-        }
-
-        // ↺: chọn làm lại act đang đứng hay cả chiến dịch (bước chọn này chống bấm nhầm).
-        void ResetChoice()
-        {
-            var row = new WrapPanel();
-            row.Children.Add(new TextBlock { Text = "Reset:", Foreground = Brush("#FF9F6B"), Padding = new Thickness(0, 4, 4, 4) });
-            row.Children.Add(Button($"Act {_zones[_settings.Index].Act}", () => Reset(true)));
-            row.Children.Add(Button("Toàn bộ", () => Reset(false)));
-            row.Children.Add(Button("Huỷ", () => { _askReset = false; Render(); }));
-            _body.Children.Add(row);
-        }
 
         void Reset(bool actOnly)
         {
             _askReset = false;
             if (actOnly) _progress.ResetAct(); else _progress.Reset();
             Changed();
-        }
-
-        // Cảnh báo cấp: lệch quá ngưỡng thì game giảm XP.
-        void Level()
-        {
-            int me = _settings.CharLevel, area = _settings.AreaLevel;
-            if (me <= 0 || area <= 0 || _settings.InTown) return;
-            int safe = 3 + me / 16;
-            if (area - me > safe) Line("⚠", "Thấp cấp hơn vùng nhiều: dọn thêm quái dọc đường", "#FF9F6B", true);
-            else if (me - area > safe) Line("»", "Dư cấp: chạy thẳng, khỏi giết quái thường", "#7FD48A");
         }
 
         public void Go(int index)
@@ -319,36 +143,11 @@ namespace CampaignPoE2
 
         void Changed() { Render(); Save(); }
 
-        // Việc cần làm: ô bấm được; việc đang làm viền đậm và ghi rõ "bấm khi xong".
-        void Task(int zone, int task, bool now)
-        {
-            var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brush(now ? "#FFFFFF" : "#D0D0D0") };
-            text.Inlines.Add(new System.Windows.Documents.Run(_zones[zone].Must[task]) { FontWeight = now ? FontWeights.SemiBold : FontWeights.Normal });
-            if (now) text.Inlines.Add(new System.Windows.Documents.Run("  ← bấm khi xong") { Foreground = Brush("#FFC857"), FontSize = _settings.TextSize - 3 });
-            var mark = new TextBlock { Text = "☐", Width = 22, FontSize = _settings.TextSize + 3, Foreground = Brush("#FFC857"), VerticalAlignment = VerticalAlignment.Center };
-            var row = new DockPanel();
-            DockPanel.SetDock(mark, Dock.Left);
-            row.Children.Add(mark); row.Children.Add(text);
-            _body.Children.Add(Chip(row, () => { _progress.Toggle(zone, task); Changed(); }, now));
-        }
-
         void TickNext()
         {
             int t = _progress.NextTask(_settings.Index);
             if (t >= 0) _progress.Toggle(_settings.Index, t); else _progress.MoveTo(_settings.Index + 1);
             Changed();
-        }
-
-        // Đã đi qua mà chưa thấy nhận thưởng / bỏ sót vùng → nhắc 2 dòng, bấm để ẩn.
-        void Missed()
-        {
-            foreach (int zone in Enumerable.Reverse(_settings.Debts).Take(2))
-            {
-                var bonus = Guide.Bonuses(_zones[zone]).Where(b => !_progress.Earned(zone, b.label)).Select(b => b.label).ToList();
-                var what = bonus.Count > 0 ? string.Join(", ", bonus) : "chưa làm";
-                var text = new TextBlock { Text = $"⚠ Sót ở {_zones[zone].Name}: {what}   ✕ ẩn", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#FF9F6B") };
-                _body.Children.Add(Chip(text, () => { _progress.Dismiss(zone); Changed(); }));
-            }
         }
 
         // Vùng vẽ của cửa sổ game (pixel màn hình).
