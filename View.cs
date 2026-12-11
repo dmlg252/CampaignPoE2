@@ -101,19 +101,25 @@ namespace CampaignPoE2
             _status.Margin = new Thickness(14, 0, 14, 10);
             _meta.Foreground = Brush(Tertiary); _meta.FontSize = Small;
 
-            var root = new StackPanel();
+            var root = _root = new StackPanel();
+            _bar = bar;
             root.Children.Add(bar); root.Children.Add(_progressBar); root.Children.Add(_body); root.Children.Add(_status);
 
             byte a = (byte)(Math.Clamp(0.72 + _settings.Shade * 0.45, 0.6, 0.97) * 255);
             // Bóng đổ nằm ở lớp riêng phía sau để chữ không bị làm nhoè.
             var card = new Grid { Margin = new Thickness(Gutter) };
-            card.Children.Add(new Border
+            var shadow = new Border
             {
                 CornerRadius = new CornerRadius(12),
                 Background = new SolidColorBrush(Color.FromArgb(a, 28, 28, 30)),
                 Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 3, Direction = 270, Color = Colors.Black, Opacity = 0.5 },
-            });
-            card.Children.Add(new Border { CornerRadius = new CornerRadius(12), BorderBrush = Brush("#2EFFFFFF"), BorderThickness = new Thickness(1), Child = root });
+            };
+            _shadow = shadow;
+            card.Children.Add(shadow);
+            _frame = new Border { CornerRadius = new CornerRadius(12), BorderBrush = Brush("#2EFFFFFF"), BorderThickness = new Thickness(1), Child = root };
+            // Kiểu gọn không có thanh tiêu đề: kéo ở đâu trên bảng cũng được.
+            _frame.MouseLeftButtonDown += (_, _) => { if (_settings.Style != StyleCard) Drag(); };
+            card.Children.Add(_frame);
             return card;
         }
 
@@ -145,11 +151,13 @@ namespace CampaignPoE2
             var z = _zones[_settings.Index];
             Header();
             bool small = _settings.Collapsed;
-            Width = (small ? 260 : _settings.PanelWidth) + 2 * Gutter;
+            Width = ApplyStyle() + 2 * Gutter;
             foreach (var b in _fullOnly) b.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
             _fold.Text = small ? "" : "";
             _body.Visibility = _progressBar.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
             _body.Children.Clear();
+            if (_settings.Style != StyleCard) { RenderCompact(); return; }
+            _body.Margin = new Thickness(14, 10, 14, 12);
             if (_askReset) ResetChoice();
             Missed();
 

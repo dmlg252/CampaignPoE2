@@ -121,15 +121,25 @@ namespace CampaignPoE2
                 window.Content = null;
                 root.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, window.FontFamily);
                 root.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, window.FontSize);
-                root.Measure(new Size(window.Width, double.PositiveInfinity));
-                root.Arrange(new Rect(root.DesiredSize));
-                root.UpdateLayout();
-                var bmp = new RenderTargetBitmap((int)window.Width,(int)Math.Ceiling(root.DesiredSize.Height), 96, 96, PixelFormats.Pbgra32);
-                bmp.Render(root);
-                var png = new PngBitmapEncoder();
-                png.Frames.Add(BitmapFrame.Create(bmp));
-                using var f = File.Create(Path.Combine(outDir, "overlay.png"));
-                png.Save(f);
+                // Ảnh từng kiểu giao diện trên nền xám xanh giả cảnh game.
+                for (int style = 0; style < Overlay.StyleNames.Length; style++)
+                {
+                    window.SetStyle(style);
+                    root.Measure(new Size(window.Width, double.PositiveInfinity));
+                    root.Arrange(new Rect(root.DesiredSize));
+                    root.UpdateLayout();
+                    int w = (int)window.Width, h = (int)Math.Ceiling(root.DesiredSize.Height);
+                    var back = new DrawingVisual();
+                    using (var dc = back.RenderOpen())
+                        dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(92, 98, 84), Color.FromRgb(48, 44, 40), 35), null, new Rect(0, 0, w, h));
+                    var bmp = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+                    bmp.Render(back);
+                    bmp.Render(root);
+                    var png = new PngBitmapEncoder();
+                    png.Frames.Add(BitmapFrame.Create(bmp));
+                    using var f = File.Create(Path.Combine(outDir, style == 0 ? "overlay.png" : $"overlay-{style}.png"));
+                    png.Save(f);
+                }
             }
             catch (Exception e) { errors.Add(e.ToString()); }
             File.WriteAllLines(Path.Combine(outDir, "selftest.txt"), errors.Count == 0 ? new[] { "PASS" } : errors.ToArray());

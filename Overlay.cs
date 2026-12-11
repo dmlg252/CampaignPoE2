@@ -81,6 +81,7 @@ namespace CampaignPoE2
                 (Key.L, "L khoá chuột", () => SetLocked(!_settings.Locked)),
                 (Key.H, "H ẩn/hiện", ToggleHidden),
                 (Key.M, "M thu gọn", ToggleCollapsed),
+                (Key.S, "S đổi giao diện", () => SetStyle(_settings.Style + 1)),
             };
 
             Content = BuildLayout();
@@ -99,8 +100,10 @@ namespace CampaignPoE2
             _settings.Left = Left; _settings.Top = Top;
             if (GameArea(out var origin, out var size) && GetWindowRect(_hwnd, out var me))
             {
-                _settings.AnchorX = (me.Left - origin.X) / (double)size.Right;
-                _settings.AnchorY = (me.Top - origin.Y) / (double)size.Bottom;
+                double ax = (me.Left - origin.X) / (double)size.Right, ay = (me.Top - origin.Y) / (double)size.Bottom;
+                // Thanh ngang nhớ chỗ riêng (mặc định sát mép trên).
+                if (_settings.Style == StyleBar) { _settings.BarAnchorX = ax; _settings.BarAnchorY = ay; }
+                else { _settings.AnchorX = ax; _settings.AnchorY = ay; }
             }
             Save();
         }
@@ -171,7 +174,9 @@ namespace CampaignPoE2
             _shown = show;
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
             if (!show || _peek || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
-            int x = origin.X + (int)(_settings.AnchorX * size.Right), y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
+            bool bar = _settings.Style == StyleBar;
+            int x = origin.X + (int)((bar ? _settings.BarAnchorX : _settings.AnchorX) * size.Right);
+            int y = origin.Y + (int)((bar ? _settings.BarAnchorY : _settings.AnchorY) * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
         }
 
@@ -211,6 +216,13 @@ namespace CampaignPoE2
             var menu = _tray.ContextMenuStrip.Items;
             menu.Add("Xem bảng (không cần game)", null, (_, _) => SetPeek(!_peek));
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
+            var styles = new Forms.ToolStripMenuItem("Giao diện");
+            for (int i = 0; i < StyleNames.Length; i++)
+            {
+                int style = i;
+                styles.DropDownItems.Add(StyleNames[i], null, (_, _) => SetStyle(style));
+            }
+            menu.Add(styles);
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());

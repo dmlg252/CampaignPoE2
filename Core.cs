@@ -335,6 +335,9 @@ namespace CampaignPoE2
         public long LogPos { get; set; } = -1;
         public bool ShowOptional { get; set; }
         public bool Locked { get; set; }
+        public int Style { get; set; }                  // kiểu giao diện (Overlay.StyleNames)
+        public double BarAnchorX { get; set; } = 0.22;  // chỗ đặt riêng của kiểu thanh ngang
+        public double BarAnchorY { get; set; }
         public bool Collapsed { get; set; }             // thu gọn còn một dòng
         public string LogPath { get; set; }
         public HashSet<string> Done { get; set; } = new();
