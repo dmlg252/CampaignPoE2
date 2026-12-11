@@ -25,7 +25,7 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 | L | khoá: chuột bấm xuyên qua overlay |
 | H | ẩn / hiện |
 | M | thu gọn / mở rộng (nút `—`) |
-| S | đổi giao diện: Thẻ đầy đủ → Thẻ mini → Chữ trong suốt → Thanh ngang (hoặc menu khay) |
+| S | đổi giao diện: Thẻ đầy đủ → Thẻ mini → Chữ trong suốt → Thanh ngang (hoặc menu khay); mặc định: Chữ trong suốt |
 
 Chuột phải icon dưới khay hệ thống: chọn `Client.txt`, nhân vật mới, thoát.
 
