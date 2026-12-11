@@ -66,6 +66,9 @@ namespace CampaignPoE2
             check(tracker.Parse(new[] { "REACH1NG CLEARFELL", "Slay the Bloatcd Miller" }, 1).GetValueOrDefault("TheMiller", -1) == 5, "typos tolerated");
             check(tracker.Parse(Array.Empty<string>(), 1).Count == 0, "empty screen");
 
+            // 5b. Giả lập hàng loạt mở app giữa chừng ở mọi vị trí.
+            SimTracker.Run(z, check, outDir);
+
             // 6. Đọc màn hình ở nhiều độ phân giải, nền lốm đốm; đo thời gian.
             if (!Ocr.Available) return;
             var lines = new[] { "REACHING CLEARFELL", "Enter town", "TREACHEROUS GROUND", "Slay the Devourer", "THE LOST LUTE", "Search Ogham Farmlands for Una's", "Lute" };

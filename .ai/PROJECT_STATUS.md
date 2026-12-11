@@ -6,3 +6,4 @@ Mở: chưa đo / thử khi game đang chạy; Act 5–6 chưa chơi thử; chư
 - Tự tích bằng đọc bảng nhiệm vụ: xong, selftest đạt (2026-12-11). Tiếp: thử trong game khi vào được; thêm lời thoại boss từ log thật.
 - Tối ưu (2026-12-11): mở app ~0,3 s (trước 0,65), CPU chờ 0,3% (trước 1,5%), đọc màn hình 20–45 ms; giả lập trong `Simulate.cs` (chạy cùng verify).
 - Mô hình vị trí (2026-12-12): `Tracker.Locate` = low (vùng chắc đã tới: việc xong + vùng nhắc tên trong bước đã xong) → pos (vùng đầu ≥ low còn việc dở); bắt kịp tích hết vùng trước pos, việc dở → nợ. Hiểu "Travel to <vùng>", OCR nát (≤25%), quest league = act 0. quests.json sinh lại từ ggpk 1.0. Mở: thử trong game.
+- Giả lập hàng loạt (2026-12-12, `SimTracker.cs`, chạy trong verify): 2101 lần mở app giữa chừng ở 91 vị trí, nhiễu OCR 0–12% → vượt quá 0, nợ sai 0, đúng vùng 74% (còn lại chậm, an toàn). Feed trung vị 0,07 ms, p99 2,2 ms (Myers + nhớ kết quả). Mở: thử trong game.
