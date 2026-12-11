@@ -36,7 +36,7 @@ namespace CampaignPoE2
         IntPtr _hwnd;
         Forms.NotifyIcon _tray;
         IntPtr _game;
-        bool _userHidden, _dragging, _shown = true, _askReset, _sawGame;
+        bool _userHidden, _dragging, _shown, _askReset;
         readonly List<UIElement> _fullOnly = new();
         TextBlock _fold;
         uint _gamePid;
@@ -62,7 +62,7 @@ namespace CampaignPoE2
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
-            Width = settings.PanelWidth; FontFamily = new FontFamily("Segoe UI"); FontSize = settings.TextSize;
+            Width = settings.PanelWidth; Opacity = 0;   // Follow() cho hiện khi thấy game FontFamily = new FontFamily("Segoe UI"); FontSize = settings.TextSize;
             Left = settings.Left; Top = settings.Top;
             // Màn hình đổi → kéo cửa sổ về vùng nhìn thấy.
             if (Left < SystemParameters.VirtualScreenLeft || Left > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50) Left = 20;
@@ -324,9 +324,9 @@ namespace CampaignPoE2
         void Follow()
         {
             bool running = _game != IntPtr.Zero && IsWindow(_game);
-            _sawGame |= running;
             GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
-            bool show = !_userHidden && (running ? !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId) : !_sawGame);   // đã tắt game thì ẩn theo
+            // Chỉ hiện khi có game: chưa mở / thu nhỏ / tắt game đều ẩn.
+            bool show = !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
             Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
             _shown = show;
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
@@ -379,6 +379,7 @@ namespace CampaignPoE2
             menu.Add("Thoát", null, (_, _) => Close());
 
             FindLog();
+            if (_game == IntPtr.Zero) _tray.ShowBalloonTip(4000, "CampaignPoE2", "Đang chờ game. Mở PoE2 thì bảng chỉ dẫn tự hiện.", Forms.ToolTipIcon.Info);
             SetLocked(_settings.Locked);
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += (_, _) => Poll();

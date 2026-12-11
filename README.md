@@ -5,7 +5,7 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 
 ## Chạy
 1. Game chạy **Windowed** hoặc **Windowed Fullscreen** (Fullscreen thật sẽ che overlay). Kéo cửa sổ game thì overlay đi theo.
-2. Mở `CampaignPoE2.exe` (mở trước hay sau game đều được).
+2. Mở `CampaignPoE2.exe` (mở trước hay sau game đều được). Chưa mở game thì app nằm chờ ở khay hệ thống, bảng chưa hiện.
 
 ## Tự động
 - Đọc `logs\Client.txt` (chỉ đọc, không đụng game): tự nhận vùng, cấp nhân vật, cấp vùng; mở app giữa chừng cũng tự đồng bộ.
