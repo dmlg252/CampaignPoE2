@@ -118,7 +118,7 @@ namespace CampaignPoE2
             var act = _zones.Where(x => x.Act == z.Act).ToList();
             var title = Text("", Mauve, Body + 5, FontWeights.Bold);
             title.Inlines.Add(new Run(z.Name));
-            title.Inlines.Add(new Run($"   {act.IndexOf(z) + 1}/{act.Count}") { Foreground = Brush(Blue), FontSize = Body, FontWeight = FontWeights.Normal });
+            title.Inlines.Add(new Run($"   Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}") { Foreground = Brush(Blue), FontSize = Body, FontWeight = FontWeights.Normal });
             title.VerticalAlignment = VerticalAlignment.Center;
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
