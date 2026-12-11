@@ -110,10 +110,10 @@ namespace CampaignPoE2
                 window.Content = null;
                 root.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, window.FontFamily);
                 root.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, window.FontSize);
-                root.Measure(new Size(settings.Panel, double.PositiveInfinity));
+                root.Measure(new Size(settings.PanelWidth, double.PositiveInfinity));
                 root.Arrange(new Rect(root.DesiredSize));
                 root.UpdateLayout();
-                var bmp = new RenderTargetBitmap((int)settings.Panel, (int)Math.Ceiling(root.DesiredSize.Height), 96, 96, PixelFormats.Pbgra32);
+                var bmp = new RenderTargetBitmap((int)settings.PanelWidth, (int)Math.Ceiling(root.DesiredSize.Height), 96, 96, PixelFormats.Pbgra32);
                 bmp.Render(root);
                 var png = new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(bmp));

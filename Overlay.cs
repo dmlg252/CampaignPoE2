@@ -60,7 +60,7 @@ namespace CampaignPoE2
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
-            Width = settings.Panel; FontFamily = new FontFamily("Segoe UI"); FontSize = settings.FontSize;
+            Width = settings.PanelWidth; FontFamily = new FontFamily("Segoe UI"); FontSize = settings.TextSize;
             Left = settings.Left; Top = settings.Top;
             // Màn hình đổi → kéo cửa sổ về vùng nhìn thấy.
             if (Left < SystemParameters.VirtualScreenLeft || Left > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50) Left = 20;
@@ -88,20 +88,20 @@ namespace CampaignPoE2
         UIElement BuildLayout()
         {
             var bar = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0.25 };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
             DockPanel.SetDock(buttons, Dock.Right);
             buttons.Children.Add(Button("◀", () => Go(_settings.Index - 1)));
             buttons.Children.Add(Button("▶", () => Go(_settings.Index + 1)));
             buttons.Children.Add(Button("↺", () => { _askReset = !_askReset; Render(); }));
             buttons.Children.Add(Button("✕", Close));
             bar.Children.Add(buttons);
-            _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.FontSize - 1;
+            _header.TextWrapping = TextWrapping.Wrap; _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.TextSize - 1;
             _header.Margin = new Thickness(8, 3, 4, 2); _header.VerticalAlignment = VerticalAlignment.Center;
             bar.Children.Add(_header);
             bar.MouseLeftButtonDown += (_, _) => Drag();
 
             _body.Margin = new Thickness(8, 0, 8, 6);
-            _status.Foreground = Brush("#FF9F6B"); _status.FontSize = _settings.FontSize - 2;
+            _status.Foreground = Brush("#FF9F6B"); _status.FontSize = _settings.TextSize - 2;
             _status.Margin = new Thickness(8, 0, 8, 4); _status.TextWrapping = TextWrapping.Wrap;
 
             var root = new StackPanel { Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 } };
@@ -115,8 +115,6 @@ namespace CampaignPoE2
                 BorderThickness = new Thickness(2, 0, 0, 0),
                 Child = root,
             };
-            box.MouseEnter += (_, _) => buttons.Opacity = 1;
-            box.MouseLeave += (_, _) => buttons.Opacity = 0.25;
             return box;
         }
 
@@ -139,12 +137,24 @@ namespace CampaignPoE2
 
         static SolidColorBrush Brush(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
 
-        static UIElement Button(string text, Action click)
+        // Mọi thứ bấm được đều là một ô có viền vàng, rê chuột thì sáng lên.
+        static Border Chip(UIElement content, Action click, bool strong = false)
         {
-            var t = new TextBlock { Text = text, Foreground = Brushes.White, Padding = new Thickness(8, 4, 8, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent };
-            t.MouseLeftButtonDown += (_, e) => { e.Handled = true; click(); };
-            return t;
+            var idle = Brush(strong ? "#66E8A93C" : "#33FFFFFF");
+            var box = new Border
+            {
+                Child = content, Background = idle, Cursor = Cursors.Hand,
+                BorderBrush = Brush(strong ? "#FFFFC857" : "#99E8C27A"), BorderThickness = new Thickness(strong ? 2 : 1),
+                CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 2, 6, 3), Margin = new Thickness(0, 2, 4, 2),
+            };
+            box.MouseEnter += (_, _) => box.Background = Brush("#99E8A93C");
+            box.MouseLeave += (_, _) => box.Background = idle;
+            box.MouseLeftButtonDown += (_, e) => { e.Handled = true; click(); };
+            return box;
         }
+
+        static Border Button(string text, Action click) =>
+            Chip(new TextBlock { Text = text, Foreground = Brushes.White }, click);
 
         DockPanel Line(string mark, string text, string color, bool bold = false)
         {
@@ -180,7 +190,7 @@ namespace CampaignPoE2
                 Text = z.Name + (z.Skippable ? "  (bỏ qua được)" : ""),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brush(z.Skippable ? "#9A9A9A" : "#E8C27A"),
-                FontSize = _settings.FontSize + 3,
+                FontSize = _settings.TextSize + 3,
                 FontWeight = FontWeights.Bold,
             });
             // Chỉ hiện việc còn lại; việc kế tiếp nổi bật nhất.
@@ -192,7 +202,13 @@ namespace CampaignPoE2
             foreach (var s in z.Reward) Line("★", s, "#FFD24A");
             Level();
             if (_settings.ShowOptional) foreach (var s in z.Optional) Line("○", s, "#8FB8D8");
-            else if (z.Optional.Length > 0) Line("○", $"{z.Optional.Length} việc tuỳ chọn (Ctrl+Alt+O)", "#7C93A5");
+            if (z.Optional.Length > 0)
+            {
+                var toggle = Button(_settings.ShowOptional ? "▴ Ẩn việc tuỳ chọn" : $"▾ Xem {z.Optional.Length} việc tuỳ chọn",
+                    () => { _settings.ShowOptional = !_settings.ShowOptional; Changed(); });
+                toggle.HorizontalAlignment = HorizontalAlignment.Left;
+                _body.Children.Add(toggle);
+            }
             var tip = Guide.Tip(_settings.CharLevel, _settings.InTown);
             if (tip != null) Line("💡", tip, "#B9C9A0");
 
@@ -244,12 +260,17 @@ namespace CampaignPoE2
 
         void Changed() { Render(); Save(); }
 
-        // Ô nhiệm vụ: bấm để tích.
+        // Việc cần làm: ô bấm được; việc đang làm viền đậm và ghi rõ "bấm khi xong".
         void Task(int zone, int task, bool now)
         {
-            var row = Line(now ? "▶" : "☐", _zones[zone].Must[task], now ? "#FFFFFF" : "#B8B8B8", now);
-            row.Background = Brushes.Transparent; row.Cursor = Cursors.Hand;
-            row.MouseLeftButtonDown += (_, e) => { e.Handled = true; _progress.Toggle(zone, task); Changed(); };
+            var text = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brush(now ? "#FFFFFF" : "#D0D0D0") };
+            text.Inlines.Add(new System.Windows.Documents.Run(_zones[zone].Must[task]) { FontWeight = now ? FontWeights.SemiBold : FontWeights.Normal });
+            if (now) text.Inlines.Add(new System.Windows.Documents.Run("  ← bấm khi xong") { Foreground = Brush("#FFC857"), FontSize = _settings.TextSize - 3 });
+            var mark = new TextBlock { Text = "☐", Width = 22, FontSize = _settings.TextSize + 3, Foreground = Brush("#FFC857"), VerticalAlignment = VerticalAlignment.Center };
+            var row = new DockPanel();
+            DockPanel.SetDock(mark, Dock.Left);
+            row.Children.Add(mark); row.Children.Add(text);
+            _body.Children.Add(Chip(row, () => { _progress.Toggle(zone, task); Changed(); }, now));
         }
 
         void TickNext()
@@ -266,9 +287,8 @@ namespace CampaignPoE2
             {
                 var bonus = Guide.Bonuses(_zones[zone]).Where(b => !_progress.Earned(zone, b.label)).Select(b => b.label).ToList();
                 var what = bonus.Count > 0 ? string.Join(", ", bonus) : "chưa làm";
-                var row = Line("⚠", $"Sót ở {_zones[zone].Name}: {what} (bấm để ẩn)", "#FF9F6B");
-                row.Background = Brushes.Transparent; row.Cursor = Cursors.Hand;
-                row.MouseLeftButtonDown += (_, e) => { e.Handled = true; _progress.Dismiss(zone); Changed(); };
+                var text = new TextBlock { Text = $"⚠ Sót ở {_zones[zone].Name}: {what}   ✕ ẩn", TextWrapping = TextWrapping.Wrap, Foreground = Brush("#FF9F6B") };
+                _body.Children.Add(Chip(text, () => { _progress.Dismiss(zone); Changed(); }));
             }
         }
 

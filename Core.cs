@@ -279,9 +279,9 @@ namespace CampaignPoE2
         public int Index { get; set; }
         public double Left { get; set; } = 20;
         public double Top { get; set; } = 200;
-        public double Panel { get; set; } = 300;
+        public double PanelWidth { get; set; } = 350;
         public double Shade { get; set; } = 0.45;       // độ đậm nền
-        public double FontSize { get; set; } = 13;
+        public double TextSize { get; set; } = 16;
         public double AnchorX { get; set; } = 0.005;    // vị trí so với cửa sổ game (tỉ lệ)
         public double AnchorY { get; set; } = 0.09;
         public int CharLevel { get; set; }
