@@ -117,16 +117,17 @@ namespace CampaignPoE2
                     Check(icon != null, "embedded icon");
 
                 _ = new Application();
-                var settings = new Settings { Index = At("Freythorn"), CharLevel = 9, AreaLevel = 10, Seconds = 1234, Debts = new() { At("Clearfell") } };
+                var settings = new Settings { Index = At("Freythorn"), CharLevel = 9, AreaLevel = 10, Debts = new() { At("Clearfell") } };
                 var window = new Overlay(z, settings, Path.Combine(outDir, "selftest-settings.json"));
                 var root = (FrameworkElement)window.Content;
                 window.Content = null;
                 root.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, window.FontFamily);
                 root.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, window.FontSize);
-                // Ảnh từng kiểu giao diện trên nền xám xanh giả cảnh game.
-                for (int style = 0; style < Overlay.StyleNames.Length; style++)
+                // Ảnh bảng mở và thu gọn trên nền xám xanh giả cảnh game.
+                foreach (var (name, folded) in new[] { ("overlay.png", false), ("overlay-thu-gon.png", true) })
                 {
-                    window.SetStyle(style);
+                    settings.Collapsed = folded;
+                    window.Render();
                     root.Measure(new Size(window.Width, double.PositiveInfinity));
                     root.Arrange(new Rect(root.DesiredSize));
                     root.UpdateLayout();
@@ -139,7 +140,7 @@ namespace CampaignPoE2
                     bmp.Render(root);
                     var png = new PngBitmapEncoder();
                     png.Frames.Add(BitmapFrame.Create(bmp));
-                    using var f = File.Create(Path.Combine(outDir, style == 0 ? "overlay.png" : $"overlay-{style}.png"));
+                    using var f = File.Create(Path.Combine(outDir, name));
                     png.Save(f);
                 }
             }

@@ -12,7 +12,7 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 - Sang vùng kế = việc vùng trước tự tích. Thưởng vĩnh viễn (Weapon Set, Spirit, res, Life, Mana) tự đánh dấu khi game báo nhận; chưa thấy thì nhắc "⚠ Sót ở …" (bấm để ẩn).
 - Cảnh báo khi cấp lệch vùng, mẹo rush theo cấp, đồng hồ thời gian chơi.
 - Bám cửa sổ game, tự ẩn khi bạn thu nhỏ, tắt game hoặc chuyển sang app khác. Kéo bằng dòng tiêu đề để đổi chỗ.
-- Nút `↺`: chọn **Act này** (xoá ô tích của act, về đầu act) hoặc **Toàn bộ** (xoá hết, kể cả đồng hồ).
+- Làm lại từ đầu: chuột phải icon khay → **Reset act này** hoặc **Reset toàn bộ**.
 - Boss chết game không ghi log: bấm dòng việc (hoặc Ctrl+Alt+Enter) nếu muốn tích ngay.
 
 ## Phím tắt (Ctrl+Alt + …)
@@ -25,7 +25,6 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 | L | khoá: chuột bấm xuyên qua overlay |
 | H | ẩn / hiện |
 | M | thu gọn / mở rộng (nút `—`) |
-| S | đổi giao diện: Thẻ đầy đủ → Thẻ mini → Chữ trong suốt → Thanh ngang → Kiểu game → Tối giản → Speedrun (hoặc menu khay); mặc định: Chữ trong suốt |
 
 Chuột phải icon dưới khay hệ thống: chọn `Client.txt`, nhân vật mới, thoát.
 
@@ -33,7 +32,7 @@ Chuột phải icon dưới khay hệ thống: chọn `Client.txt`, nhân vật 
 App đọc `logs\Client.txt` của PoE2 (chỉ đọc) và tự nhảy tới vùng bạn vừa vào. Không tự nhận được thì chọn file qua menu khay.
 
 ## Ký hiệu
-Vòng tròn vàng = việc làm ngay (bấm khi xong) · vòng xám = còn lại · `★` thưởng quan trọng · `▸ Tuỳ chọn` bấm để mở
+Khung tối vạch vàng = việc làm ngay (bấm khi xong) · `★` thưởng quan trọng · nút trên cùng: lùi, tiến, thu gọn, ✕ thu về khay · Ctrl+Alt+O hiện việc tuỳ chọn
 
 Thưởng quan trọng hiện thành **nhãn màu** dưới tên vùng (vàng = Weapon Set, xanh = Spirit, đỏ/lam = res, tím = buff, Charm); dòng "Tiếp:" báo trước thưởng của vùng sau. Nút `✕` chỉ thu app về khay, thoát hẳn bằng menu khay → **Thoát**.
 

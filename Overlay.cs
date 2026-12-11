@@ -48,16 +48,11 @@ namespace CampaignPoE2
         readonly Progress _progress;
         readonly LogTail _log = new();
         readonly List<(Key key, string label, Action run)> _hotkeys;
-        readonly StackPanel _body = new();
-        readonly TextBlock _header = new();
-        readonly TextBlock _status = new();
-        readonly List<UIElement> _fullOnly = new();
-        TextBlock _fold;
         Forms.NotifyIcon _tray;
         WinEventProc _onForeground;     // giữ tham chiếu để bộ dọn rác không thu mất
         IntPtr _hwnd, _game, _hook;
         uint _gamePid;
-        bool _userHidden, _dragging, _shown, _askReset, _peek;
+        bool _userHidden, _dragging, _peek;
         string _warning = "";
         int _tick;
 
@@ -70,7 +65,7 @@ namespace CampaignPoE2
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
-            Width = settings.PanelWidth; Opacity = 0;   // Follow() cho hiện khi thấy game
+            Opacity = 0;   // Follow() cho hiện khi thấy game
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = settings.TextSize - 3;
             UseLayoutRounding = true;
             Left = settings.Left; Top = settings.Top;
@@ -85,11 +80,10 @@ namespace CampaignPoE2
                 (Key.Down, "↓ act sau", () => GoAct(1)),
                 (Key.Up, "↑ act trước", () => GoAct(-1)),
                 (Key.Enter, "Enter tích việc", TickNext),
-                (Key.O, "O tuỳ chọn", () => { _settings.ShowOptional = !_settings.ShowOptional; Render(); }),
+                (Key.O, "O tuỳ chọn", () => { _settings.ShowOptional = !_settings.ShowOptional; Changed(); }),
                 (Key.L, "L khoá chuột", () => SetLocked(!_settings.Locked)),
                 (Key.H, "H ẩn/hiện", ToggleHidden),
                 (Key.M, "M thu gọn", ToggleCollapsed),
-                (Key.S, "S đổi giao diện", () => SetStyle(_settings.Style + 1)),
             };
 
             Content = BuildLayout();
@@ -134,13 +128,6 @@ namespace CampaignPoE2
             var menu = _tray.ContextMenuStrip.Items;
             menu.Add("Xem bảng (không cần game)", null, (_, _) => SetPeek(!_peek));
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
-            var styles = new Forms.ToolStripMenuItem("Giao diện");
-            for (int i = 0; i < StyleNames.Length; i++)
-            {
-                int style = i;
-                styles.DropDownItems.Add(StyleNames[i], null, (_, _) => SetStyle(style));
-            }
-            menu.Add(styles);
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
@@ -189,12 +176,11 @@ namespace CampaignPoE2
 
         void Reset(bool actOnly)
         {
-            _askReset = false;
             if (actOnly) _progress.ResetAct(); else _progress.Reset();
             Changed();
         }
 
-        void ToggleCollapsed() { _settings.Collapsed = !_settings.Collapsed; _askReset = false; Changed(); }
+        void ToggleCollapsed() { _settings.Collapsed = !_settings.Collapsed; Changed(); }
 
         void ToggleHidden() { if (_peek) SetPeek(false); else { _userHidden = !_userHidden; Follow(); } }
 
@@ -249,12 +235,10 @@ namespace CampaignPoE2
             // Bình thường chỉ hiện khi có game: chưa mở / thu nhỏ / tắt game đều ẩn.
             bool show = _peek || !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
             Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
-            _shown = show;
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
             if (!show || _peek || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
-            bool bar = _settings.Style == StyleBar;
-            int x = origin.X + (int)((bar ? _settings.BarAnchorX : _settings.AnchorX) * size.Right);
-            int y = origin.Y + (int)((bar ? _settings.BarAnchorY : _settings.AnchorY) * size.Bottom);
+            int x = origin.X + (int)(_settings.AnchorX * size.Right);
+            int y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
         }
 
@@ -267,10 +251,8 @@ namespace CampaignPoE2
             _settings.Left = Left; _settings.Top = Top;
             if (GameArea(out var origin, out var size) && GetWindowRect(_hwnd, out var me))
             {
-                double ax = (me.Left - origin.X) / (double)size.Right, ay = (me.Top - origin.Y) / (double)size.Bottom;
-                // Thanh ngang nhớ chỗ riêng (mặc định sát mép trên).
-                if (_settings.Style == StyleBar) { _settings.BarAnchorX = ax; _settings.BarAnchorY = ay; }
-                else { _settings.AnchorX = ax; _settings.AnchorY = ay; }
+                _settings.AnchorX = (me.Left - origin.X) / (double)size.Right;
+                _settings.AnchorY = (me.Top - origin.Y) / (double)size.Bottom;
             }
             Save();
         }
@@ -282,14 +264,7 @@ namespace CampaignPoE2
             _tick++;
             if (_tick % 6 == 0) FindLog();          // 3 giây
             Follow();
-            bool running = GameRunning;
-            if (_tick % 2 == 0 && running && _shown && !_peek)
-            {
-                _settings.Seconds++;
-                UpdateClock();
-                if (_settings.Seconds % 30 == 0) Save();
-            }
-            if (running || _tick % 4 == 0) ReadLog();   // không có game thì 2 giây ngó một lần
+            if (GameRunning || _tick % 4 == 0) ReadLog();   // không có game thì 2 giây ngó một lần
         }
 
         void PickLog()

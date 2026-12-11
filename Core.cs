@@ -97,18 +97,6 @@ namespace CampaignPoE2
                         .Select(x => (x.m.Value, r.color, x.optional)))
                 .ToList();
 
-        // Mẹo rush theo cấp nhân vật.
-        public static string Tip(int level, bool town)
-        {
-            if (town) return "Town: bán đồ thừa, xem vendor (giày +tốc chạy, vũ khí, flask), cắm gem mới rồi đi ngay.";
-            if (level <= 0) return null;
-            if (level <= 5) return "Chỉ diệt quái chắn đường. Giày +tốc chạy là món ưu tiên số 1.";
-            if (level <= 11) return "Mỗi 4–5 cấp nâng vũ khí một lần (xem vendor). Cắm đủ support gem.";
-            if (level <= 22) return "Thiếu máu thì tìm đồ +Life; trước boss nguyên tố nên có res tương ứng.";
-            if (level <= 33) return "Vũ khí quyết định tốc độ giết boss. Giữ res không âm.";
-            return "Đẩy res nguyên tố lên cao, nâng vũ khí; bỏ mọi việc tuỳ chọn không cho thưởng.";
-        }
-
         // Phần lớn dòng log không liên quan: lọc bằng chuỗi trước, khỏi chạy cả loạt regex.
         public static bool Relevant(string line) =>
             line.Contains("] : ", StringComparison.Ordinal) || line.Contains("[SCENE]", StringComparison.Ordinal)
@@ -281,7 +269,6 @@ namespace CampaignPoE2
             _s.Debts.Clear();
             _s.Index = 0;
             _s.CharLevel = 0;
-            _s.Seconds = 0;
             _s.AreaLevel = 0;
         }
     }
@@ -330,20 +317,15 @@ namespace CampaignPoE2
         public double Left { get; set; } = 20;
         public double Top { get; set; } = 200;
         public double PanelWidth { get; set; } = 350;
-        public double Shade { get; set; } = 0.45;       // độ đậm nền
         public double TextSize { get; set; } = 16;
         public double AnchorX { get; set; } = 0.005;    // vị trí so với cửa sổ game (tỉ lệ)
         public double AnchorY { get; set; } = 0.09;
         public int CharLevel { get; set; }
         public int AreaLevel { get; set; }
         public bool InTown { get; set; }
-        public int Seconds { get; set; }                // thời gian chơi (game ở trước mặt)
         public long LogPos { get; set; } = -1;
         public bool ShowOptional { get; set; }
         public bool Locked { get; set; }
-        public int Style { get; set; } = 2;             // kiểu giao diện (Overlay.StyleNames)
-        public double BarAnchorX { get; set; } = 0.22;  // chỗ đặt riêng của kiểu thanh ngang
-        public double BarAnchorY { get; set; }
         public bool Collapsed { get; set; }             // thu gọn còn một dòng
         public string LogPath { get; set; }
         public HashSet<string> Done { get; set; } = new();
