@@ -89,6 +89,16 @@ namespace CampaignPoE2
             var t2 = Tracker.Load();
             t2.Feed(lines, z, st2, p2);
             check(t2.Feed(lines, z, st2, p2) && p2.IsDone(river, task), "catch-up when started mid-game");
+
+            // Quest đã xong biến mất khỏi bảng: chỉ còn "Finding the Forge" thì bước Renly (Secrets in the Dark) phải được tích.
+            int vale = z.FindIndex(x => x.Act == 1 && x.Name == "The Red Vale");
+            int renly = Array.FindIndex(z[vale].Must, m => m.Contains("Renly"));
+            var st3 = new Settings { Index = vale };
+            var p3 = new Progress(z, st3);
+            var t3 = Tracker.Load();
+            var l3 = new[] { "FINDING THE FORGE", "Travel to Ogham Village", "OMINOUS ALTARS", "Search for Freythorn above the Hunting Grounds" };
+            t3.Feed(l3, z, st3, p3);
+            check(t3.Feed(l3, z, st3, p3) && p3.IsDone(vale, renly), "finished quest absent from tracker ticks its steps");
         }
 
         // Kiểm tra tự động: dữ liệu, nhận vùng, đọc log, và chụp ảnh overlay ra PNG.

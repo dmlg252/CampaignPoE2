@@ -15,6 +15,7 @@ namespace CampaignPoE2
     {
         readonly List<Quest> _quests;
         readonly Dictionary<string, AutoRule> _rules;
+        readonly Dictionary<string, int> _idx;      // thứ tự quest trong quests.json (≈ thứ tự trong game)
         Dictionary<string, int> _last = new();
         readonly HashSet<string> _ticked = new();   // mỗi việc chỉ tự tích một lần: người chơi bỏ tích thì thôi
 
@@ -22,6 +23,7 @@ namespace CampaignPoE2
         {
             _quests = quests;
             _rules = rules.ToDictionary(r => r.Key);
+            _idx = quests.Select((q, i) => (q.Id, i)).ToDictionary(x => x.Id, x => x.i);
         }
 
         static T Embedded<T>(string name)
@@ -108,6 +110,7 @@ namespace CampaignPoE2
             if (sure.Count == 0) return false;
 
             bool changed = false;
+            int maxSeen = sure.Keys.Where(_idx.ContainsKey).Select(k => _idx[k]).DefaultIfEmpty(-1).Max();
             // Lần đọc chắc đầu tiên (mở app giữa chừng): quét cả act để bắt kịp tiến độ thật.
             bool catchUp = !_synced;
             _synced = true;
@@ -118,7 +121,15 @@ namespace CampaignPoE2
                 for (int t = 0; t < zones[i].Must.Length; t++)
                 {
                     var key = $"{zones[i].Act}|{zones[i].Name}|{zones[i].Must[t]}";
-                    if (!_rules.TryGetValue(key, out var r) || !sure.TryGetValue(r.Q, out int o) || o >= r.Before) continue;
+                    if (!_rules.TryGetValue(key, out var r)) continue;
+                    // Quest xong thì biến mất khỏi bảng: vắng mà đã thấy quest sau nó → coi như xong hẳn.
+                    int o;
+                    if (!sure.TryGetValue(r.Q, out o))
+                    {
+                        if (!_idx.TryGetValue(r.Q, out int qi) || qi >= maxSeen) continue;
+                        o = -1;
+                    }
+                    if (o >= r.Before) continue;
                     if (progress.IsDone(i, t) || !_ticked.Add($"{i}|{t}")) continue;
                     progress.Toggle(i, t);
                     changed = true;
