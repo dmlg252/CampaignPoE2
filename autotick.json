@@ -128,5 +128,18 @@
 {"key":"6|Tavakai's Dream|Nói Hooded One, giết Tavakai, the Ngakuramakoi","q":"A6Tavakai","before":3},
 {"key":"6|Oriana's Dream|Giết Oriana, the Fractured","q":"A6Beast","before":13},
 {"key":"6|Domain of the Beast|Tìm lối Nexus of Nightmare","q":"A6Beast","before":10},
-{"key":"6|Nexus of Nightmare|Giết The Beast","q":"A6Beast","before":8}
+{"key":"6|Nexus of Nightmare|Giết The Beast","q":"A6Beast","before":8},
+{"key":"1|Freythorn|Town: Finn tặng 1 Charm","q":"TheOutcast","before":1},
+{"key":"2|The Dreadnought|Hooded One → Sekhema → 'Travel to the Sandswept Marsh'","q":"OpenTheDesertGates","before":1},
+{"key":"3|Jungle Ruins|Vào Venom Crypts rồi tìm Infested Barrens","q":"CleanseTheSnakePit","before":9},
+{"key":"3|The Molten Vault|Giết Mektul (dưới 4 phút), Hammer → Oswald","q":"RaidTheTreasureVault","before":1},
+{"key":"3|The Azak Bog|Trả Spear cho Servi → chọn Charm","q":"KillTheBogWitch","before":1},
+{"key":"4|Volcanic Warrens|Giết Krutog","q":"Act4KillGoblinGiant","before":1},
+{"key":"4|Solitary Confinement|Giết The Prisoner (nó hồi máu → ballista)","q":"Act4KillPrisoner","before":1},
+{"key":"4|Singing Caverns|Giết Diamora (mang Thawing Charm)","q":"Act4KillSiren","before":1},
+{"key":"4|Shrike Island|Giết Scourge of the Skies","q":"Act4ScourgeSkies","before":1},
+{"key":"5|Square of the Saviour|Xem cảnh Oriana + Beast → sang Act 6","q":"Act5SiegeOfOriath","before":1},
+{"key":"6|Asala's Dream|Mở Cocoon, nói Asala","q":"A6Asala","before":1},
+{"key":"6|Doryani's Dream|Mở Cocoon, nói Doryani","q":"A6Doryani","before":1},
+{"key":"6|Tavakai's Dream|Mở Cocoon, nói Tavakai","q":"A6Tavakai","before":1}
 ]

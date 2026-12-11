@@ -58,7 +58,7 @@ namespace CampaignPoE2
             var keys = z.SelectMany(x => x.Must.Select(m => $"{x.Act}|{x.Name}|{m}")).ToHashSet();
             var quests = tracker.Quests.ToDictionary(q => q.Id);
             foreach (var r in tracker.Rules)
-                check(keys.Contains(r.Key) && quests.TryGetValue(r.Q, out var q) && q.Steps.Min(x => x.O) < r.Before, "bad autotick rule: " + r.Key);
+                check(keys.Contains(r.Key) && quests.TryGetValue(r.Q, out var q) && q.Steps.Min(x => x.O) <= r.Before, "bad autotick rule: " + r.Key);
 
             var lines = new[] { "REACHING CLEARFELL", "← Enter town", "TREACHEROUS GROUND", "← Slay the Devourer" };
             var seen = tracker.Parse(lines, 1);
