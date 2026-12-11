@@ -155,14 +155,23 @@ namespace CampaignPoE2
             }
 
             // Việc đang làm: bấm khi xong.
+            // Vùng có nhiều việc thì hiện hết: việc đã xong mờ + ✓, việc kế tiếp viền vàng. Bấm một việc để tích / bỏ tích.
             int t = _progress.NextTask(_settings.Index);
-            var task = Text(t < 0 ? "✓ Xong vùng này" : z.Must[t], t < 0 ? Green : White, Body + 3, FontWeights.SemiBold);
-            task.LineHeight = (Body + 3) * 1.4;
-            task.Margin = new Thickness(11, 7, 11, 8);
-            var strip = new Border { Child = task, BorderBrush = Brush(t < 0 ? Green : Yellow), BorderThickness = new Thickness(5, 0, 0, 0), CornerRadius = new CornerRadius(5) };
-            var tick = Press(strip, TickNext, Brush(Base));
-            tick.ToolTip = "Bấm khi xong";
-            Add(tick, 10);
+            for (int i = 0; i < z.Must.Length; i++)
+            {
+                int ti = i;
+                bool done = _progress.IsDone(_settings.Index, ti), cur = ti == t;
+                bool several = z.Must.Length > 1;
+                string label = !several ? (done ? "✓ Xong vùng này" : z.Must[ti]) : (done ? "✓  " : cur ? "" : "○  ") + z.Must[ti];
+                var task = Text(label, done ? Green : White, Body + 3, cur || !several ? FontWeights.SemiBold : FontWeights.Normal);
+                if (done && several) task.Opacity = 0.65;
+                task.LineHeight = (Body + 3) * 1.4;
+                task.Margin = new Thickness(11, 7, 11, 8);
+                var strip = new Border { Child = task, BorderBrush = Brush(done ? Green : cur ? Yellow : Base), BorderThickness = new Thickness(5, 0, 0, 0), CornerRadius = new CornerRadius(5) };
+                var tick = Press(strip, () => { _progress.Toggle(_settings.Index, ti); Changed(); }, Brush(Base));
+                tick.ToolTip = done ? "Bấm để bỏ tích" : "Bấm khi xong";
+                Add(tick, several && ti < z.Must.Length - 1 ? 4 : 10);
+            }
 
             if (z.Move != null)
             {
