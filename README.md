@@ -1,8 +1,11 @@
 # CampaignPoE2 — overlay rush chiến dịch PoE2 (Act 1–4)
 
+## Tải về
+Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải `CampaignPoE2.exe` rồi mở (Windows 10/11 64-bit, không cần cài .NET). Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm *More info → Run anyway*. App chỉ đọc file log của game.
+
 ## Chạy
 1. Game chạy **Windowed** hoặc **Windowed Fullscreen** (Fullscreen thật sẽ che overlay). Kéo cửa sổ game thì overlay đi theo.
-2. Mở `dist\CampaignPoE2.exe` (mở trước hay sau game đều được).
+2. Mở `CampaignPoE2.exe` (mở trước hay sau game đều được).
 
 ## Tự động
 - Đọc `logs\Client.txt` (chỉ đọc, không đụng game): tự nhận vùng, cấp nhân vật, cấp vùng; mở app giữa chừng cũng tự đồng bộ.
@@ -31,6 +34,6 @@ App đọc `logs\Client.txt` của PoE2 (chỉ đọc) và tự nhảy tới vù
 `▶` làm ngay · `☐` còn lại · `★` thưởng quan trọng · `○` tuỳ chọn
 
 ## Sửa nội dung
-Sửa `guide.json` rồi chạy `verify.ps1` (đóng app trước).
+Đặt `guide.json` đã sửa cạnh file exe để ghi đè bản có sẵn. Khi phát triển: `verify.ps1` để kiểm tra, `release.ps1` để đóng gói exe.
 
 Lộ trình tóm tắt từ hướng dẫn Maxroll (bản cập nhật 02/06/2026, patch 0.5). Dùng cá nhân.
