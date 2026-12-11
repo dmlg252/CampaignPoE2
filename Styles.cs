@@ -11,8 +11,8 @@ namespace CampaignPoE2
 {
     public partial class Overlay
     {
-        public static readonly string[] StyleNames = { "Thẻ đầy đủ", "Thẻ mini", "Chữ trong suốt", "Thanh ngang" };
-        const int StyleCard = 0, StyleMini = 1, StyleText = 2, StyleBar = 3;
+        public static readonly string[] StyleNames = { "Thẻ đầy đủ", "Thẻ mini", "Chữ trong suốt", "Thanh ngang", "Kiểu game", "Tối giản", "Speedrun" };
+        const int StyleCard = 0, StyleMini = 1, StyleText = 2, StyleBar = 3, StyleGame = 4, StylePlain = 5, StyleSplits = 6;
 
         FrameworkElement _bar, _shadow;
         Border _frame;
@@ -30,23 +30,32 @@ namespace CampaignPoE2
         {
             int s = _settings.Style;
             _bar.Visibility = s == StyleCard ? Visibility.Visible : Visibility.Collapsed;
-            _shadow.Visibility = s == StyleText ? Visibility.Collapsed : Visibility.Visible;
-            _frame.BorderThickness = new Thickness(s == StyleText ? 0 : 1);
-            _root.Effect = s == StyleText ? new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 } : null;
+            bool bare = s == StyleText || s >= StyleGame;
+            _body.ClearValue(TextElement.FontFamilyProperty);
+            _shadow.Visibility = bare ? Visibility.Collapsed : Visibility.Visible;
+            _frame.BorderThickness = new Thickness(bare ? 0 : 1);
+            _root.Effect = bare ? new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 } : null;
             // Nền gần như vô hình để vẫn nắm kéo được bảng trong suốt.
-            _frame.Background = s == StyleText ? Brush("#01000000") : null;
+            _frame.Background = bare ? Brush("#01000000") : null;
             return s switch
             {
                 StyleMini => 270,
                 StyleText => 350,
                 StyleBar => 700,
+                >= StyleGame => 350,
                 _ => _settings.Collapsed ? 260 : _settings.PanelWidth,
             };
         }
 
         void RenderCompact()
         {
-            if (_settings.Style == StyleText) { RenderText(); return; }
+            switch (_settings.Style)
+            {
+                case StyleText: RenderText(); return;
+                case StyleGame: Prepare(); RenderGame(); return;
+                case StylePlain: Prepare(); RenderPlain(); return;
+                case StyleSplits: Prepare(); RenderSplits(); return;
+            }
             var z = _zones[_settings.Index];
             var act = _zones.Where(x => x.Act == z.Act).ToList();
             bool wide = _settings.Style == StyleBar;
@@ -110,6 +119,12 @@ namespace CampaignPoE2
             if (z.Move != null) Add(Text("→ " + z.Move, Secondary, Small), 4);
             Add(then, 4);
             if (debt != null) Add(debt, 2);
+        }
+
+        void Prepare()
+        {
+            _body.Visibility = Visibility.Visible;
+            _progressBar.Visibility = _status.Visibility = Visibility.Collapsed;
         }
 
         // Nhãn đặc màu, chữ đen: liếc là thấy giữa cảnh game.
