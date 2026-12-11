@@ -38,7 +38,8 @@ namespace CampaignPoE2
         public bool Unsure { get; private set; }    // lượt vừa đọc khác lượt trước
 
         // Chơi lại (reset): cho tự tích lại từ đầu.
-        public void Reset() { _ticked.Clear(); _last.Clear(); }
+        public void Reset() { _ticked.Clear(); _last.Clear(); _synced = false; }
+        bool _synced;   // false = chưa bắt kịp tiến độ lần nào
 
         static string Letters(string s) => new(s.ToLowerInvariant().Where(c => c >= 'a' && c <= 'z').ToArray());
 
@@ -107,8 +108,12 @@ namespace CampaignPoE2
             if (sure.Count == 0) return false;
 
             bool changed = false;
+            // Lần đọc chắc đầu tiên (mở app giữa chừng): quét cả act để bắt kịp tiến độ thật.
+            bool catchUp = !_synced;
+            _synced = true;
+            int act = zones[s.Index].Act;
             var near = Enumerable.Range(0, zones.Count)
-                .Where(i => i >= s.Index - 4 && i <= s.Index + 1 || s.Debts.Contains(i)).ToList();
+                .Where(i => catchUp ? zones[i].Act == act : i >= s.Index - 4 && i <= s.Index + 1 || s.Debts.Contains(i)).ToList();
             foreach (int i in near)
                 for (int t = 0; t < zones[i].Must.Length; t++)
                 {
@@ -118,6 +123,9 @@ namespace CampaignPoE2
                     progress.Toggle(i, t);
                     changed = true;
                 }
+            // Bắt kịp xong: đứng ở vùng đầu tiên (từ vị trí hiện tại) còn việc chưa tích.
+            if (catchUp && changed)
+                while (s.Index + 1 < zones.Count && zones[s.Index + 1].Act == act && progress.Complete(s.Index)) progress.MoveTo(s.Index + 1);
             return changed;
         }
     }

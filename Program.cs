@@ -82,6 +82,13 @@ namespace CampaignPoE2
             int task = Array.FindIndex(z[river].Must, m => m.Contains("Miller"));
             check(!tracker.Feed(lines, z, st, p) && !p.IsDone(river, task), "one read must not tick");
             check(tracker.Feed(lines, z, st, p) && p.IsDone(river, task), "two reads tick the boss");
+
+            // Mở app giữa chừng: đứng xa vùng đó mà vẫn bắt kịp.
+            var st2 = new Settings { Index = z.FindLastIndex(x => x.Act == 1) };
+            var p2 = new Progress(z, st2);
+            var t2 = Tracker.Load();
+            t2.Feed(lines, z, st2, p2);
+            check(t2.Feed(lines, z, st2, p2) && p2.IsDone(river, task), "catch-up when started mid-game");
         }
 
         // Kiểm tra tự động: dữ liệu, nhận vùng, đọc log, và chụp ảnh overlay ra PNG.
