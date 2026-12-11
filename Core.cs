@@ -61,7 +61,7 @@ namespace CampaignPoE2
         static readonly (Regex text, string log)[] BonusRules =
         {
             (new(@"\d+ điểm Weapon Set"), "Weapon Set"),
-            (new(@"\+30 Spirit"), "Spirit"),
+            (new(@"\+(30 )?Spirit"), "Spirit"),
             (new(@"\+\d+ Life"), "maximum Life"),
             (new(@"\+\d+% Mana \("), "Mana"),
             (new(@"\+\d+% Cold res"), "Cold Resistance"),

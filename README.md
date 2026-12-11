@@ -1,4 +1,4 @@
-# CampaignPoE2 — overlay rush chiến dịch PoE2 (Act 1–4)
+# CampaignPoE2 — overlay rush chiến dịch PoE2 (Act 1–6)
 
 ## Tải về
 Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải `CampaignPoE2.exe` rồi mở (Windows 10/11 64-bit, không cần cài .NET). Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm *More info → Run anyway*. App chỉ đọc file log của game.

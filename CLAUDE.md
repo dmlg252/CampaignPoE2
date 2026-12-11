@@ -1,5 +1,5 @@
 # CampaignPoE2
-Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 Act 1–4.
+Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 Act 1–6.
 
 ## Commands
 - Kiểm tra (build + selftest + đóng gói vào `dist\`): `powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1`
@@ -12,7 +12,7 @@ Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 
 ## Gotchas
 - Exe một file: `release.ps1` (dùng nguồn nuget.org, bắt buộc `IncludeAllContentForSelfExtract`, nếu không WPF crash DirectWriteForwarder). Đường dẫn cạnh exe lấy từ `Environment.ProcessPath`.
 - Bật cả WPF + WinForms nên tắt ImplicitUsings.
-- Act 5–6 chưa ra: thêm vào `guide.json` và sửa kiểm tra act trong `Program.cs`.
+- Act 5–6 lấy từ `Content.ggpk` (bảng `data/balance/worldareas|queststates|mappins.datc64`, đọc bằng LibGGPK3 + oo2core trong `D:\Long\Code\poe smoother\libs`, máy này); chưa kiểm tra bằng chơi thật.
 
 ## Routing
 Thêm tính năng / nội dung → `lam`; lỗi → `sua-loi`; kiểm tra: `verify.ps1`. Không đọc `bin/ obj/ dist/`.

@@ -44,7 +44,7 @@ namespace CampaignPoE2
             try
             {
                 var z = Guide.Load(guidePath);
-                Check(z.Select(x => x.Act).Distinct().SequenceEqual(new[] { 1, 2, 3, 4 }), "acts must be 1..4 in order");
+                Check(z.Select(x => x.Act).Distinct().SequenceEqual(new[] { 1, 2, 3, 4, 5, 6 }), "acts must be 1..6 in order");
                 Check(z.All(x => !string.IsNullOrWhiteSpace(x.Name) && x.Must.Length > 0), "every zone needs a name and a step");
                 int At(string n, int from = 0) => z.FindIndex(from, x => x.Name == n);
 

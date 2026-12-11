@@ -235,7 +235,7 @@ namespace CampaignPoE2
             var next = _settings.Index + 1 < _zones.Count ? _zones[_settings.Index + 1] : null;
             _body.Children.Add(new TextBlock
             {
-                Text = next == null ? "Hết dữ liệu — Act 5, 6 chưa ra." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}",
+                Text = next == null ? "Hết chiến dịch — chúc farm vui." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}",
                 Foreground = Brush("#7FD48A"),
                 Margin = new Thickness(0, 4, 0, 0),
                 TextWrapping = TextWrapping.Wrap,
