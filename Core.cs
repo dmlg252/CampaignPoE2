@@ -39,9 +39,11 @@ namespace CampaignPoE2
         {
             var key = Normalize(entered);
             if (Normalize(zones[current].Name) == key) return -1;
-            // Ưu tiên bước phía trước gần đây (vùng đi qua 2 lần), rồi tới bước gần nhất.
+            // Ưu tiên bước phía trước gần đây. Vùng quay lại lần 2 chỉ nhận khi là bước kế ngay.
             for (int i = current + 1; i <= current + 4 && i < zones.Count; i++)
-                if (Normalize(zones[i].Name) == key) return i;
+                if (Normalize(zones[i].Name) == key &&
+                    (i == current + 1 || !zones.Take(i).Any(z => Normalize(z.Name) == key)))
+                    return i;
             int best = -1;
             for (int i = 0; i < zones.Count; i++)
                 if (!zones[i].Town && Normalize(zones[i].Name) == key &&
@@ -50,12 +52,63 @@ namespace CampaignPoE2
             return best;
         }
 
+        // Thưởng vĩnh viễn của vùng: (nhãn hiển thị, chuỗi game ghi trong log khi nhận được).
+        static readonly (Regex text, string log)[] BonusRules =
+        {
+            (new(@"\d+ điểm Weapon Set"), "Weapon Set"),
+            (new(@"\+30 Spirit"), "Spirit"),
+            (new(@"\+\d+ Life"), "maximum Life"),
+            (new(@"\+\d+% Mana \("), "Mana"),
+            (new(@"\+\d+% Cold res"), "Cold Resistance"),
+            (new(@"\+\d+% Fire res"), "Fire Resistance"),
+            (new(@"\+\d+% Lightning res"), "Lightning Resistance"),
+        };
+
+        public static List<(string label, string log)> Bonuses(Zone z) =>
+            BonusRules.Select(r => (m: z.Must.Concat(z.Reward).Select(t => r.text.Match(t)).FirstOrDefault(m => m.Success), r.log))
+                .Where(x => x.m != null).Select(x => (x.m.Value, x.log)).ToList();
+
+        // Mẹo rush theo cấp nhân vật.
+        public static string Tip(int level, bool town)
+        {
+            if (town) return "Town: bán đồ thừa, xem vendor (giày +tốc chạy, vũ khí, flask), cắm gem mới rồi đi ngay.";
+            if (level <= 0) return null;
+            if (level <= 5) return "Chỉ diệt quái chắn đường. Giày +tốc chạy là món ưu tiên số 1.";
+            if (level <= 11) return "Mỗi 4–5 cấp nâng vũ khí một lần (xem vendor). Cắm đủ support gem.";
+            if (level <= 22) return "Thiếu máu thì tìm đồ +Life; trước boss nguyên tố nên có res tương ứng.";
+            if (level <= 33) return "Vũ khí quyết định tốc độ giết boss. Giữ res không âm.";
+            return "Đẩy res nguyên tố lên cao, nâng vũ khí; bỏ mọi việc tuỳ chọn không cho thưởng.";
+        }
+
         static readonly Regex Entered = new(@"\] (?:: You have entered (?<z>.+?)\.|\[SCENE\] Set Source \[(?<z>[^\]]+)\])\s*$", RegexOptions.Compiled);
+        static readonly Regex Area = new(@"Generating level (\d+) area ""([^""]+)""", RegexOptions.Compiled);
+        static readonly Regex Level = new(@"\] : .+? \([^)]+\) is now level (\d+)", RegexOptions.Compiled);
+        static readonly Regex Received = new(@"\] : [^:]*?(?:has|have) received (.+)", RegexOptions.Compiled);
 
         public static string ParseZone(string logLine)
         {
             var m = Entered.Match(logLine);
             return m.Success ? m.Groups["z"].Value : null;
+        }
+
+        public static bool ParseArea(string line, out int level, out bool town)
+        {
+            var m = Area.Match(line);
+            level = m.Success ? int.Parse(m.Groups[1].Value) : 0;
+            town = m.Success && m.Groups[2].Value.EndsWith("_town", StringComparison.OrdinalIgnoreCase);
+            return m.Success;
+        }
+
+        public static int ParseLevel(string line)
+        {
+            var m = Level.Match(line);
+            return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+        }
+
+        public static string ParseReceived(string line)
+        {
+            var m = Received.Match(line);
+            return m.Success ? m.Groups[1].Value : null;
         }
     }
 
@@ -79,31 +132,77 @@ namespace CampaignPoE2
         public bool Complete(int zone) => Enumerable.Range(0, _zones[zone].Must.Length).All(t => IsDone(zone, t));
         public int NextTask(int zone) => Enumerable.Range(0, _zones[zone].Must.Length).Where(t => !IsDone(zone, t)).DefaultIfEmpty(-1).First();
 
+        string BonusKey(int zone, string label) => $"bonus|{_zones[zone].Act}|{_zones[zone].Name}|{label}";
+        public bool Earned(int zone, string label) => _s.Done.Contains(BonusKey(zone, label));
+
         // Tích / bỏ tích. Tích xong việc cuối của vùng đang đứng thì tự sang vùng sau.
         public void Toggle(int zone, int task)
         {
             if (!_s.Done.Add(Key(zone, task))) { _s.Done.Remove(Key(zone, task)); return; }
             if (!Complete(zone)) return;
-            _s.Debts.Remove(zone);
             if (zone == _s.Index && zone + 1 < _zones.Count) _s.Index = zone + 1;
         }
 
         public void FinishAll(int zone)
         {
             for (int t = 0; t < _zones[zone].Must.Length; t++) _s.Done.Add(Key(zone, t));
-            _s.Debts.Remove(zone);
         }
 
         public void Dismiss(int zone) => _s.Debts.Remove(zone);
 
-        // Chuyển vùng; rời vùng còn việc chưa tích thì ghi nợ để hỏi.
-        public void MoveTo(int index, bool ask)
+        // Chuyển vùng bằng tay.
+        public void MoveTo(int index)
         {
             index = Math.Clamp(index, 0, _zones.Count - 1);
-            if (index == _s.Index) return;
-            if (ask && !Complete(_s.Index)) { _s.Debts.Remove(_s.Index); _s.Debts.Add(_s.Index); }
             _s.Debts.Remove(index);
             _s.Index = index;
+        }
+
+        // Đi tiếp theo game: vùng vừa rời coi như xong; vùng nhảy qua / thưởng chưa nhận thì nhắc.
+        void Advance(int index)
+        {
+            if (index > _s.Index && index - _s.Index <= 4)
+            {
+                for (int i = _s.Index; i < index; i++)
+                {
+                    bool skipped = i != _s.Index && !Complete(i) && !_zones[i].Skippable;
+                    if (i == _s.Index) FinishAll(i);
+                    if (skipped || Guide.Bonuses(_zones[i]).Any(b => !Earned(i, b.label)))
+                    {
+                        _s.Debts.Remove(i);
+                        _s.Debts.Add(i);
+                    }
+                }
+            }
+            MoveTo(index);
+        }
+
+        // Game báo nhận thưởng → đánh dấu thưởng gần vị trí hiện tại nhất.
+        public bool Receive(string what)
+        {
+            foreach (int i in Enumerable.Range(0, _zones.Count)
+                         .Where(i => i >= _s.Index - 4 && i <= _s.Index + 1 || _s.Debts.Contains(i))
+                         .OrderBy(i => Math.Abs(i - _s.Index)))
+                foreach (var (label, log) in Guide.Bonuses(_zones[i]))
+                    if (what.Contains(log, StringComparison.OrdinalIgnoreCase) && !Earned(i, label))
+                    {
+                        _s.Done.Add(BonusKey(i, label));
+                        if (Complete(i) && Guide.Bonuses(_zones[i]).All(b => Earned(i, b.label))) _s.Debts.Remove(i);
+                        return true;
+                    }
+            return false;
+        }
+
+        // Một dòng log game → cập nhật tiến độ. true = cần vẽ lại.
+        public bool Feed(string line)
+        {
+            if (Guide.ParseArea(line, out int area, out bool town)) { _s.AreaLevel = area; _s.InTown = town; return true; }
+            int level = Guide.ParseLevel(line);
+            if (level > 0) { _s.CharLevel = level; return true; }
+            var got = Guide.ParseReceived(line);
+            if (got != null) return Receive(got);
+            var name = Guide.ParseZone(line);
+            return name != null && Enter(name);
         }
 
         // Game báo vừa vào vùng `name`.
@@ -113,7 +212,7 @@ namespace CampaignPoE2
             if (_s.Index > 3 && Guide.Normalize(name) == Guide.Normalize(_zones[0].Name)) { Reset(); return true; }
             int i = Guide.Match(_zones, _s.Index, name);
             if (i < 0 || (i < _s.Index && Complete(i))) return false;
-            MoveTo(i, true);
+            Advance(i);
             return true;
         }
 
@@ -122,6 +221,8 @@ namespace CampaignPoE2
             _s.Done.Clear();
             _s.Debts.Clear();
             _s.Index = 0;
+            _s.CharLevel = 0;
+            _s.Seconds = 0;
         }
     }
 
@@ -133,12 +234,15 @@ namespace CampaignPoE2
         string _partial = "";
 
         public string Path => _path;
+        public long Position => _pos;
 
-        public void Open(string path)
+        // resume = vị trí đọc dở lần trước; không có thì đọc lại 200 KB cuối để biết đang ở đâu.
+        public void Open(string path, long resume)
         {
             _path = path;
             _partial = "";
-            _pos = File.Exists(path) ? new FileInfo(path).Length : 0;
+            long length = File.Exists(path) ? new FileInfo(path).Length : 0;
+            _pos = resume >= 0 && resume <= length ? resume : Math.Max(0, length - 200_000);
         }
 
         public IEnumerable<string> ReadNewLines()
@@ -165,9 +269,16 @@ namespace CampaignPoE2
         public int Index { get; set; }
         public double Left { get; set; } = 20;
         public double Top { get; set; } = 200;
-        public double Width { get; set; } = 360;
-        public double Opacity { get; set; } = 0.85;
-        public double FontSize { get; set; } = 14;
+        public double Panel { get; set; } = 300;
+        public double Shade { get; set; } = 0.45;       // độ đậm nền
+        public double FontSize { get; set; } = 13;
+        public double AnchorX { get; set; } = 0.005;    // vị trí so với cửa sổ game (tỉ lệ)
+        public double AnchorY { get; set; } = 0.09;
+        public int CharLevel { get; set; }
+        public int AreaLevel { get; set; }
+        public bool InTown { get; set; }
+        public int Seconds { get; set; }                // thời gian chơi (game ở trước mặt)
+        public long LogPos { get; set; } = -1;
         public bool ShowOptional { get; set; }
         public bool Locked { get; set; }
         public string LogPath { get; set; }

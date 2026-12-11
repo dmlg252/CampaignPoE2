@@ -36,13 +36,18 @@ namespace CampaignPoE2
         IntPtr _hwnd;
         Forms.NotifyIcon _tray;
         IntPtr _game;
-        Rect32 _gameRect;
-        bool _hideDebt;
-
+        bool _userHidden, _dragging, _shown = true;
+        uint _gamePid;
         [StructLayout(LayoutKind.Sequential)] struct Rect32 { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect32 r);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect32 r);
+        [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point32 p);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [StructLayout(LayoutKind.Sequential)] struct Point32 { public int X, Y; }
         string _warning = "";
         int _tick;
 
@@ -55,7 +60,7 @@ namespace CampaignPoE2
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
             Topmost = true; ShowInTaskbar = false; ShowActivated = false;
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
-            Width = settings.Width; FontFamily = new FontFamily("Segoe UI"); FontSize = settings.FontSize;
+            Width = settings.Panel; FontFamily = new FontFamily("Segoe UI"); FontSize = settings.FontSize;
             Left = settings.Left; Top = settings.Top;
             // Màn hình đổi → kéo cửa sổ về vùng nhìn thấy.
             if (Left < SystemParameters.VirtualScreenLeft || Left > SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 50) Left = 20;
@@ -67,10 +72,10 @@ namespace CampaignPoE2
                 (Key.Left, "← lùi", () => Go(_settings.Index - 1)),
                 (Key.Down, "↓ act sau", () => GoAct(1)),
                 (Key.Up, "↑ act trước", () => GoAct(-1)),
-                (Key.Space, "Space tích việc", TickNext),
+                (Key.Enter, "Enter tích việc", TickNext),
                 (Key.O, "O tuỳ chọn", () => { _settings.ShowOptional = !_settings.ShowOptional; Render(); }),
                 (Key.L, "L khoá chuột", () => SetLocked(!_settings.Locked)),
-                (Key.H, "H ẩn/hiện", () => { if (IsVisible) Hide(); else Show(); }),
+                (Key.H, "H ẩn/hiện", ToggleHidden),
             };
 
             Content = BuildLayout();
@@ -82,30 +87,54 @@ namespace CampaignPoE2
 
         UIElement BuildLayout()
         {
-            var bar = new DockPanel { Background = Brush("#CC2A2118"), Cursor = Cursors.SizeAll };
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            var bar = new DockPanel { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Opacity = 0.25 };
             DockPanel.SetDock(buttons, Dock.Right);
             buttons.Children.Add(Button("◀", () => Go(_settings.Index - 1)));
             buttons.Children.Add(Button("▶", () => Go(_settings.Index + 1)));
             buttons.Children.Add(Button("✕", Close));
             bar.Children.Add(buttons);
-            _header.Foreground = Brush("#E8C27A"); _header.FontWeight = FontWeights.Bold;
-            _header.Margin = new Thickness(8, 4, 4, 4); _header.VerticalAlignment = VerticalAlignment.Center;
+            _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.FontSize - 1;
+            _header.Margin = new Thickness(8, 3, 4, 2); _header.VerticalAlignment = VerticalAlignment.Center;
             bar.Children.Add(_header);
-            bar.MouseLeftButtonDown += (_, _) => { DragMove(); _settings.Left = Left; _settings.Top = Top; Save(); };
+            bar.MouseLeftButtonDown += (_, _) => Drag();
 
-            _body.Margin = new Thickness(8, 4, 8, 6);
-            _status.Foreground = Brush("#8A8A8A"); _status.FontSize = _settings.FontSize - 3;
-            _status.Margin = new Thickness(8, 0, 8, 5); _status.TextWrapping = TextWrapping.Wrap;
+            _body.Margin = new Thickness(8, 0, 8, 6);
+            _status.Foreground = Brush("#FF9F6B"); _status.FontSize = _settings.FontSize - 2;
+            _status.Margin = new Thickness(8, 0, 8, 4); _status.TextWrapping = TextWrapping.Wrap;
 
-            var root = new StackPanel();
+            var root = new StackPanel { Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 } };
             root.Children.Add(bar); root.Children.Add(_body); root.Children.Add(_status);
-            return new Border
+            // Nền mờ dần sang phải, giống bảng nhiệm vụ trong game.
+            byte a = (byte)(Math.Clamp(_settings.Shade, 0.05, 1) * 255);
+            var box = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(_settings.Opacity, 0.2, 1) * 255), 14, 14, 16)),
-                BorderBrush = Brush("#66E8C27A"), BorderThickness = new Thickness(1), Child = root,
+                Background = new LinearGradientBrush(Color.FromArgb(a, 8, 8, 10), Color.FromArgb((byte)(a / 3), 8, 8, 10), 0),
+                BorderBrush = Brush("#99E8C27A"),
+                BorderThickness = new Thickness(2, 0, 0, 0),
+                Child = root,
             };
+            box.MouseEnter += (_, _) => buttons.Opacity = 1;
+            box.MouseLeave += (_, _) => buttons.Opacity = 0.25;
+            return box;
         }
+
+        // Kéo thả: nhớ vị trí theo tỉ lệ cửa sổ game.
+        void Drag()
+        {
+            _dragging = true;
+            DragMove();
+            _dragging = false;
+            _settings.Left = Left; _settings.Top = Top;
+            if (GameArea(out var origin, out var size) && GetWindowRect(_hwnd, out var me))
+            {
+                _settings.AnchorX = (me.Left - origin.X) / (double)size.Right;
+                _settings.AnchorY = (me.Top - origin.Y) / (double)size.Bottom;
+            }
+            Save();
+        }
+
+        void ToggleHidden() { _userHidden = !_userHidden; Follow(); }
 
         static SolidColorBrush Brush(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
 
@@ -127,48 +156,78 @@ namespace CampaignPoE2
             return row;
         }
 
-        public void Render()
+        void Header()
         {
             var z = _zones[_settings.Index];
             var act = _zones.Where(x => x.Act == z.Act).ToList();
-            _header.Text = $"Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}";
+            var t = TimeSpan.FromSeconds(_settings.Seconds);
+            _header.Text = $"{(_settings.Locked ? "🔒 " : "")}Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}"
+                + (_settings.CharLevel > 0 ? $" · Lv {_settings.CharLevel}" : "")
+                + (_settings.AreaLevel > 0 && !_settings.InTown ? $"/vùng {_settings.AreaLevel}" : "")
+                + (_settings.Seconds > 0 ? $" · {(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : "");
+        }
+
+        public void Render()
+        {
+            var z = _zones[_settings.Index];
+            Header();
             _body.Children.Clear();
-            Question();
+            Missed();
             _body.Children.Add(new TextBlock
             {
-                Text = z.Name + (z.Skippable ? "  (bỏ qua được)" : ""), TextWrapping = TextWrapping.Wrap,
-                Foreground = Brush(z.Skippable ? "#9A9A9A" : "#FFFFFF"), FontSize = _settings.FontSize + 4, FontWeight = FontWeights.Bold,
+                Text = z.Name + (z.Skippable ? "  (bỏ qua được)" : ""),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brush(z.Skippable ? "#9A9A9A" : "#E8C27A"),
+                FontSize = _settings.FontSize + 3,
+                FontWeight = FontWeights.Bold,
             });
+            // Chỉ hiện việc còn lại; việc kế tiếp nổi bật nhất.
+            int now = _progress.NextTask(_settings.Index);
+            for (int t = 0; t < z.Must.Length; t++)
+                if (!_progress.IsDone(_settings.Index, t)) Task(_settings.Index, t, t == now);
+            if (now < 0) Line("✔", "Xong vùng này", "#7FD48A");
             if (z.Move != null) Line("➜", z.Move, "#8FE3E8");
-            for (int t = 0; t < z.Must.Length; t++) Task(_settings.Index, t);
-            foreach (var s in z.Reward) Line("★", s, "#FFD24A", true);
+            foreach (var s in z.Reward) Line("★", s, "#FFD24A");
+            Level();
             if (_settings.ShowOptional) foreach (var s in z.Optional) Line("○", s, "#8FB8D8");
-            else if (z.Optional.Length > 0) Line("○", $"{z.Optional.Length} việc tuỳ chọn (Ctrl+Alt+O)", "#6E8496");
+            else if (z.Optional.Length > 0) Line("○", $"{z.Optional.Length} việc tuỳ chọn (Ctrl+Alt+O)", "#7C93A5");
+            var tip = Guide.Tip(_settings.CharLevel, _settings.InTown);
+            if (tip != null) Line("💡", tip, "#B9C9A0");
 
             var next = _settings.Index + 1 < _zones.Count ? _zones[_settings.Index + 1] : null;
             _body.Children.Add(new TextBlock
             {
                 Text = next == null ? "Hết dữ liệu — Act 5, 6 chưa ra." : $"Tiếp: {(next.Act != z.Act ? $"[Act {next.Act}] " : "")}{next.Name}",
-                Foreground = Brush("#7FD48A"), Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap,
+                Foreground = Brush("#7FD48A"),
+                Margin = new Thickness(0, 4, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
             });
-            _status.Text = (_settings.Locked ? "🔒 Chuột xuyên qua · " : "")
-                + (_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "Tự nhận vùng: bật")
-                + "\nCtrl+Alt + " + string.Join(" · ", _hotkeys.Select(h => h.label)) + _warning;
+            _status.Text = ((_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "") + _warning).Trim();
+            _status.Visibility = _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // Cảnh báo cấp: lệch quá ngưỡng thì game giảm XP.
+        void Level()
+        {
+            int me = _settings.CharLevel, area = _settings.AreaLevel;
+            if (me <= 0 || area <= 0 || _settings.InTown) return;
+            int safe = 3 + me / 16;
+            if (area - me > safe) Line("⚠", "Thấp cấp hơn vùng nhiều: dọn thêm quái dọc đường", "#FF9F6B", true);
+            else if (me - area > safe) Line("»", "Dư cấp: chạy thẳng, khỏi giết quái thường", "#7FD48A");
         }
 
         public void Go(int index)
         {
-            _progress.MoveTo(index, false);
+            _progress.MoveTo(index);
             Changed();
         }
 
         void Changed() { Render(); Save(); }
 
-        // Ô nhiệm vụ: bấm để tích / bỏ tích.
-        void Task(int zone, int task)
+        // Ô nhiệm vụ: bấm để tích.
+        void Task(int zone, int task, bool now)
         {
-            bool done = _progress.IsDone(zone, task);
-            var row = Line(done ? "☑" : "☐", _zones[zone].Must[task], done ? "#7A7A7A" : "#F0F0F0");
+            var row = Line(now ? "▶" : "☐", _zones[zone].Must[task], now ? "#FFFFFF" : "#B8B8B8", now);
             row.Background = Brushes.Transparent; row.Cursor = Cursors.Hand;
             row.MouseLeftButtonDown += (_, e) => { e.Handled = true; _progress.Toggle(zone, task); Changed(); };
         }
@@ -176,47 +235,42 @@ namespace CampaignPoE2
         void TickNext()
         {
             int t = _progress.NextTask(_settings.Index);
-            if (t >= 0) _progress.Toggle(_settings.Index, t); else _progress.MoveTo(_settings.Index + 1, false);
+            if (t >= 0) _progress.Toggle(_settings.Index, t); else _progress.MoveTo(_settings.Index + 1);
             Changed();
         }
 
-        // Đã rời vùng mà còn việc chưa tích → hỏi lại.
-        void Question()
+        // Đã đi qua mà chưa thấy nhận thưởng / bỏ sót vùng → nhắc 2 dòng, bấm để ẩn.
+        void Missed()
         {
-            if (_settings.Debts.Count == 0) return;
-            int zone = _settings.Debts[_settings.Debts.Count - 1];
-            string more = _settings.Debts.Count > 1 ? $" (+{_settings.Debts.Count - 1} vùng)" : "";
-            if (_hideDebt)
+            foreach (int zone in Enumerable.Reverse(_settings.Debts).Take(2))
             {
-                var link = Line("⚠", $"Còn việc chưa tích: {_zones[zone].Name}{more} — bấm xem", "#FF9F6B");
-                link.Background = Brushes.Transparent; link.Cursor = Cursors.Hand;
-                link.MouseLeftButtonDown += (_, e) => { e.Handled = true; _hideDebt = false; Render(); };
-                return;
+                var bonus = Guide.Bonuses(_zones[zone]).Where(b => !_progress.Earned(zone, b.label)).Select(b => b.label).ToList();
+                var what = bonus.Count > 0 ? string.Join(", ", bonus) : "chưa làm";
+                var row = Line("⚠", $"Sót ở {_zones[zone].Name}: {what} (bấm để ẩn)", "#FF9F6B");
+                row.Background = Brushes.Transparent; row.Cursor = Cursors.Hand;
+                row.MouseLeftButtonDown += (_, e) => { e.Handled = true; _progress.Dismiss(zone); Changed(); };
             }
-            Line("❓", $"Ở {_zones[zone].Name} bạn làm xong chưa?{more}", "#FF9F6B", true);
-            for (int t = 0; t < _zones[zone].Must.Length; t++)
-                if (!_progress.IsDone(zone, t)) Task(zone, t);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(Button("✔ Xong hết", () => { _progress.FinishAll(zone); Changed(); }));
-            buttons.Children.Add(Button("Để sau", () => { _hideDebt = true; Render(); }));
-            buttons.Children.Add(Button("Bỏ qua", () => { _progress.Dismiss(zone); Changed(); }));
-            _body.Children.Add(buttons);
-            _body.Children.Add(new Separator { Margin = new Thickness(0, 3, 0, 5), Opacity = 0.4 });
         }
 
-        // Chơi chế độ cửa sổ: kéo cửa sổ game đi đâu, overlay đi theo.
+        // Vùng vẽ của cửa sổ game (pixel màn hình).
+        bool GameArea(out Point32 origin, out Rect32 size)
+        {
+            origin = default; size = default;
+            return _game != IntPtr.Zero && IsWindow(_game) && !IsIconic(_game)
+                && GetClientRect(_game, out size) && size.Right > 0 && size.Bottom > 0 && ClientToScreen(_game, ref origin);
+        }
+
+        // Bám cửa sổ game; chỉ hiện khi đang ở trong game (hoặc đang bấm overlay).
         void Follow()
         {
-            if (_game == IntPtr.Zero || !IsWindow(_game) || IsIconic(_game)) return;
-            if (!GetWindowRect(_game, out var r)) return;
-            if (_gameRect.Right != 0 && (r.Left != _gameRect.Left || r.Top != _gameRect.Top))
-            {
-                var dpi = VisualTreeHelper.GetDpi(this);
-                Left += (r.Left - _gameRect.Left) / dpi.DpiScaleX;
-                Top += (r.Top - _gameRect.Top) / dpi.DpiScaleY;
-                _settings.Left = Left; _settings.Top = Top; Save();
-            }
-            _gameRect = r;
+            bool running = _game != IntPtr.Zero && IsWindow(_game);
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
+            bool show = !_userHidden && (!running || (!IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId)));
+            Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
+            _shown = show;
+            if (!show || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
+            int x = origin.X + (int)(_settings.AnchorX * size.Right), y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
+            if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
         }
 
         void GoAct(int delta)
@@ -254,15 +308,16 @@ namespace CampaignPoE2
 
             _tray = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Information, Text = "CampaignPoE2", Visible = true, ContextMenuStrip = new Forms.ContextMenuStrip() };
             var menu = _tray.ContextMenuStrip.Items;
-            menu.Add("Ẩn / hiện", null, (_, _) => { if (IsVisible) Hide(); else Show(); });
+            menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
             menu.Add("Nhân vật mới (xoá ô tích, về đầu)", null, (_, _) => { _progress.Reset(); Changed(); });
+            menu.Add("Phím tắt…", null, (_, _) => MessageBox.Show("Ctrl+Alt +\n" + string.Join("\n", _hotkeys.Select(h => h.label)), "CampaignPoE2"));
             menu.Add("Thoát", null, (_, _) => Close());
 
             FindLog();
             SetLocked(_settings.Locked);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += (_, _) => Poll();
             timer.Start();
         }
@@ -272,7 +327,7 @@ namespace CampaignPoE2
             var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Client.txt|Client.txt|Text|*.txt" };
             if (dlg.ShowDialog() != true) return;
             _settings.LogPath = dlg.FileName;
-            _log.Open(dlg.FileName);
+            _log.Open(dlg.FileName, -1);
             Render(); Save();
         }
 
@@ -283,7 +338,7 @@ namespace CampaignPoE2
             foreach (var p in Process.GetProcesses())
             {
                 if (!p.ProcessName.StartsWith("PathOfExile", StringComparison.OrdinalIgnoreCase)) continue;
-                if (p.MainWindowHandle != IntPtr.Zero && p.MainWindowHandle != _game) { _game = p.MainWindowHandle; _gameRect = default; }
+                if (p.MainWindowHandle != IntPtr.Zero) { _game = p.MainWindowHandle; _gamePid = (uint)p.Id; }
                 try { candidates.Add(Path.Combine(Path.GetDirectoryName(p.MainModule.FileName), "logs", "Client.txt")); }
                 catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException) { }
             }
@@ -295,7 +350,7 @@ namespace CampaignPoE2
             var found = candidates.FirstOrDefault(File.Exists);
             if (found != null && !string.Equals(found, _log.Path, StringComparison.OrdinalIgnoreCase))
             {
-                _log.Open(found);
+                _log.Open(found, string.Equals(found, _settings.LogPath, StringComparison.OrdinalIgnoreCase) ? _settings.LogPos : -1);
                 _settings.LogPath = found;
                 Changed();
             }
@@ -303,17 +358,22 @@ namespace CampaignPoE2
 
         void Poll()
         {
-            if (++_tick % 20 == 0) FindLog();
+            if (++_tick % 8 == 0) FindLog();
             Follow();
+            if (_tick % 4 == 0 && _shown && _game != IntPtr.Zero && IsWindow(_game)) { _settings.Seconds++; Header(); if (_settings.Seconds % 30 == 0) Save(); }
+            if (_tick % 2 == 0) ReadLog();
+        }
+
+        void ReadLog()
+        {
+            bool changed = false;
             try
             {
-                foreach (var line in _log.ReadNewLines())
-                {
-                    var name = Guide.ParseZone(line.TrimEnd('\r'));
-                    if (name != null && _progress.Enter(name)) { _hideDebt = false; Changed(); }
-                }
+                foreach (var line in _log.ReadNewLines()) changed |= _progress.Feed(line.TrimEnd('\r'));
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return; }
+            if (_log.Path != null) _settings.LogPos = _log.Position;
+            if (changed) Changed();
         }
 
         void Save() => _settings.Save(_settingsPath);

@@ -64,12 +64,25 @@ namespace CampaignPoE2
                 int clear = st.Index;
                 p.Toggle(clear, 0);
                 Check(st.Index == clear, "one tick stays");
-                Check(p.Enter("The Grelwood") && st.Index == clear + 1 && st.Debts.SequenceEqual(new[] { clear }), "leaving unfinished zone asks");
-                p.FinishAll(clear);
-                Check(st.Debts.Count == 0, "finish all clears question");
+                Check(p.Enter("The Grelwood") && st.Index == clear + 1 && p.Complete(clear) && st.Debts.Count == 0, "moving on finishes zone");
                 Check(!p.Enter("The Red Vale") && st.Index == clear + 1, "finished zone does not pull back");
                 for (int t = 0; t < z[clear + 1].Must.Length; t++) p.Toggle(clear + 1, t);
-                Check(st.Index == clear + 2 && st.Debts.Count == 0, "all ticked advances");
+                Check(st.Index == clear + 2, "all ticked advances");
+
+                // Hai lăng: quay về Cemetery không được nhảy qua lăng còn lại.
+                int tomb = At("Tomb of the Consort");
+                st.Index = tomb; p.FinishAll(tomb - 1);
+                Check(!p.Enter("Cemetery of the Eternals") && st.Index == tomb, "return between tombs stays");
+
+                st.Index = At("Clearfell"); st.Debts.Clear();
+                Check(p.Enter("The Grelwood") && st.Debts.SequenceEqual(new[] { At("Clearfell") }), "missed reward is reminded");
+                const string pre = "2026/12/10 21:45:24 1 a [INFO Client 1] : bob ";
+                Check(p.Feed(pre + "has received +10% to [Resistances|Cold Resistance].") && st.Debts.Count == 0, "reward from log clears reminder");
+                Check(p.Feed(pre.Replace("bob ", "bob (Sorceress) ") + "is now level 7") && st.CharLevel == 7, "parse level");
+                Check(p.Feed("x [DEBUG Client 1] Generating level 15 area \"G1_town\" with seed 1") && st.InTown && st.AreaLevel == 15, "parse town area");
+                Check(Guide.ParseReceived("x [INFO Client 1] #bob: i have received 2 Weapon Set") == null, "chat reward ignored");
+                Check(z.Sum(x => Guide.Bonuses(x).Count) >= 15, "bonus rules cover guide");
+
                 st.Index = At("Freythorn");
                 Check(p.Enter("The Riverbank") && st.Index == 0 && st.Done.Count == 0, "new character resets");
                 Check(Guide.ParseZone("2026/12/10 21:17:29 1 a [INFO Client 1] [SCENE] Set Source [(null)]") == "(null)" && !p.Enter("(null)"), "null scene ignored");
@@ -77,7 +90,8 @@ namespace CampaignPoE2
                 var log = Path.Combine(outDir, "selftest.log");
                 File.WriteAllText(log, "old\n");
                 var tail = new LogTail();
-                tail.Open(log);
+                tail.Open(log, -1);
+                Check(tail.ReadNewLines().SequenceEqual(new[] { "old" }), "first open replays recent lines");
                 File.AppendAllText(log, "a\nb");
                 Check(tail.ReadNewLines().SequenceEqual(new[] { "a" }), "tail complete lines only");
                 File.AppendAllText(log, "c\n");
@@ -85,16 +99,16 @@ namespace CampaignPoE2
                 File.Delete(log);
 
                 _ = new Application();
-                var settings = new Settings { Index = At("Freythorn"), ShowOptional = true, Debts = new() { At("Clearfell") } };
+                var settings = new Settings { Index = At("Freythorn"), CharLevel = 9, AreaLevel = 10, Seconds = 1234, Debts = new() { At("Clearfell") } };
                 var window = new Overlay(z, settings, Path.Combine(outDir, "selftest-settings.json"));
                 var root = (FrameworkElement)window.Content;
                 window.Content = null;
                 root.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, window.FontFamily);
                 root.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, window.FontSize);
-                root.Measure(new Size(settings.Width, double.PositiveInfinity));
+                root.Measure(new Size(settings.Panel, double.PositiveInfinity));
                 root.Arrange(new Rect(root.DesiredSize));
                 root.UpdateLayout();
-                var bmp = new RenderTargetBitmap((int)settings.Width, (int)Math.Ceiling(root.DesiredSize.Height), 96, 96, PixelFormats.Pbgra32);
+                var bmp = new RenderTargetBitmap((int)settings.Panel, (int)Math.Ceiling(root.DesiredSize.Height), 96, 96, PixelFormats.Pbgra32);
                 bmp.Render(root);
                 var png = new PngBitmapEncoder();
                 png.Frames.Add(BitmapFrame.Create(bmp));
