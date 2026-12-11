@@ -10,6 +10,9 @@
     <RootNamespace>CampaignPoE2</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- Bớt luồng dọn rác nền và trả RAM thừa cho máy. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredCompilation>true</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
     <None Update="guide.json" CopyToOutputDirectory="PreserveNewest" />

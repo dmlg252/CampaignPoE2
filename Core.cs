@@ -109,10 +109,15 @@ namespace CampaignPoE2
             return "Đẩy res nguyên tố lên cao, nâng vũ khí; bỏ mọi việc tuỳ chọn không cho thưởng.";
         }
 
-        static readonly Regex Entered = new(@"\] (?:: You have entered (?<z>.+?)\.|\[SCENE\] Set Source \[(?<z>[^\]]+)\])\s*$", RegexOptions.Compiled);
-        static readonly Regex Area = new(@"Generating level (\d+) area ""([^""]+)""", RegexOptions.Compiled);
-        static readonly Regex Level = new(@"\] : .+? \([^)]+\) is now level (\d+)", RegexOptions.Compiled);
-        static readonly Regex Received = new(@"\] : [^:]*?(?:has|have) received (.+)", RegexOptions.Compiled);
+        // Phần lớn dòng log không liên quan: lọc bằng chuỗi trước, khỏi chạy cả loạt regex.
+        public static bool Relevant(string line) =>
+            line.Contains("] : ", StringComparison.Ordinal) || line.Contains("[SCENE]", StringComparison.Ordinal)
+            || line.Contains("Generating level", StringComparison.Ordinal);
+
+        static readonly Regex Entered = new(@"\] (?:: You have entered (?<z>.+?)\.|\[SCENE\] Set Source \[(?<z>[^\]]+)\])\s*$");
+        static readonly Regex Area = new(@"Generating level (\d+) area ""([^""]+)""");
+        static readonly Regex Level = new(@"\] : .+? \([^)]+\) is now level (\d+)");
+        static readonly Regex Received = new(@"\] : [^:]*?(?:has|have) received (.+)");
 
         public static string ParseZone(string logLine)
         {
@@ -128,7 +133,7 @@ namespace CampaignPoE2
             return m.Success;
         }
 
-        static readonly Regex Joined = new(@"\] : (.+?) has joined the area\.", RegexOptions.Compiled);
+        static readonly Regex Joined = new(@"\] : (.+?) has joined the area\.");
 
         public static string ParseJoined(string line)
         {
@@ -237,6 +242,7 @@ namespace CampaignPoE2
         // Một dòng log game → cập nhật tiến độ. true = cần vẽ lại.
         public bool Feed(string line)
         {
+            if (!Guide.Relevant(line)) return false;
             if (Guide.ParseArea(line, out int area, out bool town)) { _s.AreaLevel = area; _s.InTown = town; return true; }
             var joined = Guide.ParseJoined(line);
             if (joined != null) { _others.Add(joined); return false; }

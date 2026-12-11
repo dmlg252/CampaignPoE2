@@ -1,5 +1,6 @@
 // Giao diện bảng: kiểu thẻ tối của macOS — chữ phân cấp, đường kẻ mảnh, một màu nhấn.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,11 +25,19 @@ namespace CampaignPoE2
         double Body => _settings.TextSize - 3;
         double Small => _settings.TextSize - 4.5;
 
-        static SolidColorBrush Brush(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
+        // Mỗi màu chỉ tạo một lần rồi đóng băng: đỡ cấp phát lại mỗi lần vẽ.
+        static readonly Dictionary<string, SolidColorBrush> Palette = new();
+        static SolidColorBrush Brush(string hex)
+        {
+            if (Palette.TryGetValue(hex, out var brush)) return brush;
+            brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            brush.Freeze();
+            return Palette[hex] = brush;
+        }
         static SolidColorBrush Tint(string hex, byte alpha)
         {
             var c = Brush(hex).Color;
-            return new SolidColorBrush(Color.FromArgb(alpha, c.R, c.G, c.B));
+            return Brush($"#{alpha:X2}{c.R:X2}{c.G:X2}{c.B:X2}");
         }
 
         TextBlock Text(string text, string color, double size, FontWeight? weight = null) => new()
@@ -130,20 +139,37 @@ namespace CampaignPoE2
             int at = act.IndexOf(z) + 1;
             _header.Text = _settings.Collapsed ? z.Name : $"ACT {z.Act}   {at} / {act.Count}";
 
+            _meta.Text = Meta();
+            _progressBar.ColumnDefinitions.Clear(); _progressBar.Children.Clear();
+            _progressBar.Background = Brush(Hairline);
+            _progressBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(at, GridUnitType.Star) });
+            _progressBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(act.Count - at, GridUnitType.Star) });
+            _progressBar.Children.Add(new Rectangle { Fill = Brush(Accent) });
+        }
+
+        string Meta()
+        {
             var t = TimeSpan.FromSeconds(_settings.Seconds);
-            _meta.Text = string.Join("  ·  ", new[]
+            return string.Join("  ·  ", new[]
             {
                 _settings.CharLevel > 0 ? $"Lv {_settings.CharLevel}" : null,
                 _settings.AreaLevel > 0 && !_settings.InTown ? $"Vùng {_settings.AreaLevel}" : null,
                 _settings.Seconds > 0 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : null,
                 _settings.Locked ? "Đã khoá chuột" : null,
             }.Where(s => s != null));
+        }
 
-            _progressBar.ColumnDefinitions.Clear(); _progressBar.Children.Clear();
-            _progressBar.Background = Brush(Hairline);
-            _progressBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(at, GridUnitType.Star) });
-            _progressBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(act.Count - at, GridUnitType.Star) });
-            _progressBar.Children.Add(new Rectangle { Fill = Brush(Accent) });
+        string RunClock()
+        {
+            var t = TimeSpan.FromSeconds(_settings.Seconds);
+            return $"{(int)t.TotalHours}:{t.Minutes:00}";
+        }
+
+        // Mỗi giây chỉ đổi đúng dòng đồng hồ, không dựng lại bảng.
+        void UpdateClock()
+        {
+            if (_settings.Style == StyleCard) _meta.Text = Meta();
+            else if (_settings.Style == StyleSplits && _clock != null) _clock.Text = RunClock();
         }
 
         public void Render()
@@ -286,14 +312,22 @@ namespace CampaignPoE2
             _body.Children.Add(row);
         }
 
-        // Cảnh báo cấp: lệch quá ngưỡng thì game giảm XP.
+        // Cảnh báo cấp: lệch quá ngưỡng thì game giảm XP. 1 = thấp cấp, -1 = dư cấp, 0 = ổn.
+        int LevelGap
+        {
+            get
+            {
+                int me = _settings.CharLevel, area = _settings.AreaLevel;
+                if (me <= 0 || area <= 0 || _settings.InTown) return 0;
+                int safe = 3 + me / 16;
+                return area - me > safe ? 1 : me - area > safe ? -1 : 0;
+            }
+        }
+
         void Level()
         {
-            int me = _settings.CharLevel, area = _settings.AreaLevel;
-            if (me <= 0 || area <= 0 || _settings.InTown) return;
-            int safe = 3 + me / 16;
-            if (area - me > safe) Add(Text("Thấp cấp hơn vùng nhiều: dọn thêm quái", Warn, Small, FontWeights.SemiBold), 6);
-            else if (me - area > safe) Add(Text("Dư cấp: chạy thẳng, khỏi giết quái", Good, Small), 6);
+            if (LevelGap > 0) Add(Text("Thấp cấp hơn vùng nhiều: dọn thêm quái", Warn, Small, FontWeights.SemiBold), 6);
+            else if (LevelGap < 0) Add(Text("Dư cấp: chạy thẳng, khỏi giết quái", Good, Small), 6);
         }
 
         // Đã đi qua mà chưa thấy nhận thưởng / bỏ sót vùng → nhắc tối đa 2 dòng, bấm để ẩn.

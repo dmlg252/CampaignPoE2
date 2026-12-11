@@ -30,6 +30,8 @@ namespace CampaignPoE2
                 return 1;
             }
             var settingsPath = Path.Combine(dir, "settings.json");
+            // Vẽ bằng CPU: bảng nhỏ, hiếm khi đổi — không đụng card đồ hoạ của game và đỡ RAM.
+            RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
             var app = new Application();
             app.Run(new Overlay(zones, Settings.Load(settingsPath), settingsPath));
             return 0;
