@@ -1,5 +1,11 @@
 # CampaignPoE2 — overlay rush chiến dịch PoE2 (Act 1–6)
 
+Bảng nhỏ nổi trên game, luôn cho bạn biết **đang ở đâu, làm gì tiếp, đi lối nào** để qua chiến dịch nhanh nhất:
+- **Việc cần làm** ở từng vùng (boss phải giết, đồ phải nhặt, NPC phải nói) — làm xong tự tích, khỏi nhớ.
+- **Lối đi** ngắn nhất trong vùng và vùng kế tiếp, không lạc, không chạy thừa.
+- **Không sót thưởng vĩnh viễn**: Weapon Set, Spirit, kháng, Life — quên là app nhắc.
+- **Biết lúc nào nên dừng**: cảnh báo khi cấp thấp hơn vùng (mất XP, dễ chết), việc phụ đáng làm thì gợi ý, việc bỏ được thì ghi rõ.
+
 ## Tải về
 Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải `CampaignPoE2.exe` rồi mở (Windows 10/11 64-bit, không cần cài .NET). Windows SmartScreen có thể cảnh báo vì file chưa ký số: bấm *More info → Run anyway*. App chỉ đọc file log và chụp màn hình để đọc bảng nhiệm vụ (xử lý tại máy, không gửi đi đâu); không đụng vào game.
 
