@@ -140,7 +140,23 @@ namespace CampaignPoE2
             Save();
         }
 
-        void ToggleHidden() { _userHidden = !_userHidden; Follow(); }
+        void ToggleHidden() { if (_peek) SetPeek(false); else { _userHidden = !_userHidden; Follow(); } }
+
+        // Xem bảng dù chưa mở game (bấm icon khay). Đang xem thì luôn bấm chuột được, kể cả khi đã khoá.
+        bool _peek;
+        void SetPeek(bool peek)
+        {
+            _peek = peek;
+            if (peek) _userHidden = false;
+            ApplyMouse();
+            Follow();
+        }
+
+        void ApplyMouse()
+        {
+            int style = GetWindowLong(_hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
+            SetWindowLong(_hwnd, GWL_EXSTYLE, _settings.Locked && !_peek ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT);
+        }
 
         static SolidColorBrush Brush(string hex) => (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
 
@@ -325,12 +341,14 @@ namespace CampaignPoE2
         {
             bool running = _game != IntPtr.Zero && IsWindow(_game);
             GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
-            // Chỉ hiện khi có game: chưa mở / thu nhỏ / tắt game đều ẩn.
-            bool show = !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
+            // Quay lại game thì bỏ chế độ xem, bám game như thường.
+            if (_peek && running && front == _gamePid) { _peek = false; ApplyMouse(); }
+            // Bình thường chỉ hiện khi có game: chưa mở / thu nhỏ / tắt game đều ẩn.
+            bool show = _peek || !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
             Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
             _shown = show;
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
-            if (!show || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
+            if (!show || _peek || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
             int x = origin.X + (int)(_settings.AnchorX * size.Right), y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
         }
@@ -345,8 +363,7 @@ namespace CampaignPoE2
         void SetLocked(bool locked)
         {
             _settings.Locked = locked;
-            int style = GetWindowLong(_hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
-            SetWindowLong(_hwnd, GWL_EXSTYLE, locked ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT);
+            ApplyMouse();
             Render(); Save();
         }
 
@@ -370,6 +387,8 @@ namespace CampaignPoE2
 
             _tray = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Information, Text = "CampaignPoE2", Visible = true, ContextMenuStrip = new Forms.ContextMenuStrip() };
             var menu = _tray.ContextMenuStrip.Items;
+            menu.Add("Xem bảng (không cần game)", null, (_, _) => SetPeek(!_peek));
+            _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
@@ -379,7 +398,7 @@ namespace CampaignPoE2
             menu.Add("Thoát", null, (_, _) => Close());
 
             FindLog();
-            if (_game == IntPtr.Zero) _tray.ShowBalloonTip(4000, "CampaignPoE2", "Đang chờ game. Mở PoE2 thì bảng chỉ dẫn tự hiện.", Forms.ToolTipIcon.Info);
+            if (_game == IntPtr.Zero) _tray.ShowBalloonTip(4000, "CampaignPoE2", "Đang chờ game. Mở PoE2 thì bảng tự hiện; bấm icon này để xem trước.", Forms.ToolTipIcon.Info);
             SetLocked(_settings.Locked);
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += (_, _) => Poll();
@@ -424,7 +443,7 @@ namespace CampaignPoE2
         {
             if (++_tick % 8 == 0) FindLog();
             Follow();
-            if (_tick % 4 == 0 && _shown && _game != IntPtr.Zero && IsWindow(_game)) { _settings.Seconds++; Header(); if (_settings.Seconds % 30 == 0) Save(); }
+            if (_tick % 4 == 0 && _shown && !_peek && _game != IntPtr.Zero && IsWindow(_game)) { _settings.Seconds++; Header(); if (_settings.Seconds % 30 == 0) Save(); }
             if (_tick % 2 == 0) ReadLog();
         }
 
