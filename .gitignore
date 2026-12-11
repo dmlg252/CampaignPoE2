@@ -3,3 +3,16 @@ obj/
 dist/
 .env*
 !.env.example
+
+# IDE / file riêng của máy
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Rác hệ thống, log
+*.log
+Thumbs.db
+Desktop.ini
+.claude/settings.local.json
