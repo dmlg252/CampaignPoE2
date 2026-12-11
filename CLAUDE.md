@@ -10,7 +10,7 @@ Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 
 `Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `Program.cs` khởi động + selftest · `guide.json` nội dung
 
 ## Gotchas
-- Máy này không có nguồn NuGet cho runtime pack: không dùng `-r` / `PublishSingleFile`.
+- Exe một file: `release.ps1` (dùng nguồn nuget.org, bắt buộc `IncludeAllContentForSelfExtract`, nếu không WPF crash DirectWriteForwarder). Đường dẫn cạnh exe lấy từ `Environment.ProcessPath`.
 - Bật cả WPF + WinForms nên tắt ImplicitUsings.
 - Act 5–6 chưa ra: thêm vào `guide.json` và sửa kiểm tra act trong `Program.cs`.
 

@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="guide.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="guide.json" LogicalName="guide.json" />
   </ItemGroup>
 </Project>

@@ -143,9 +143,14 @@ namespace CampaignPoE2
             var idle = Brush(strong ? "#66E8A93C" : "#33FFFFFF");
             var box = new Border
             {
-                Child = content, Background = idle, Cursor = Cursors.Hand,
-                BorderBrush = Brush(strong ? "#FFFFC857" : "#99E8C27A"), BorderThickness = new Thickness(strong ? 2 : 1),
-                CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 2, 6, 3), Margin = new Thickness(0, 2, 4, 2),
+                Child = content,
+                Background = idle,
+                Cursor = Cursors.Hand,
+                BorderBrush = Brush(strong ? "#FFFFC857" : "#99E8C27A"),
+                BorderThickness = new Thickness(strong ? 2 : 1),
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(6, 2, 6, 3),
+                Margin = new Thickness(0, 2, 4, 2),
             };
             box.MouseEnter += (_, _) => box.Background = Brush("#99E8A93C");
             box.MouseLeave += (_, _) => box.Background = idle;

@@ -14,7 +14,8 @@ namespace CampaignPoE2
         [STAThread]
         public static int Main(string[] args)
         {
-            var dir = AppContext.BaseDirectory;
+            // Thư mục chứa exe (bản một file giải nén ra chỗ tạm nên không dùng AppContext.BaseDirectory).
+            var dir = Path.GetDirectoryName(Environment.ProcessPath);
             var guidePath = Path.Combine(dir, "guide.json");
             if (args.Length >= 1 && args[0] == "--selftest")
                 return SelfTest(guidePath, args.Length > 1 ? args[1] : dir);
@@ -87,6 +88,10 @@ namespace CampaignPoE2
                 p.FinishAll(0); p.FinishAll(two); st.Index = two + 3;
                 p.ResetAct();
                 Check(st.Index == two && !p.Complete(two) && p.Complete(0), "reset act keeps other acts");
+
+                p.Feed("x [INFO Client 1] : friend has joined the area.");
+                Check(!p.Feed(pre.Replace("bob ", "friend (Witch) ") + "is now level 40") && st.CharLevel == 7, "party member level ignored");
+                Check(Guide.Load(Path.Combine(outDir, "no-such.json")).Count == z.Count, "embedded guide");
 
                 st.Index = At("Freythorn");
                 Check(p.Enter("The Riverbank") && st.Index == 0 && st.Done.Count == 0, "new character resets");

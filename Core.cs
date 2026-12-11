@@ -25,8 +25,13 @@ namespace CampaignPoE2
     {
         public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
 
-        public static List<Zone> Load(string path) =>
-            JsonSerializer.Deserialize<List<Zone>>(File.ReadAllText(path, Encoding.UTF8), Json);
+        // guide.json cạnh exe được ưu tiên (để tự sửa); không có thì dùng bản nhúng trong exe.
+        public static List<Zone> Load(string path)
+        {
+            if (File.Exists(path)) return JsonSerializer.Deserialize<List<Zone>>(File.ReadAllText(path, Encoding.UTF8), Json);
+            using var built = typeof(Guide).Assembly.GetManifestResourceStream("guide.json");
+            return JsonSerializer.Deserialize<List<Zone>>(built, Json);
+        }
 
         public static string Normalize(string name)
         {
@@ -97,6 +102,14 @@ namespace CampaignPoE2
             level = m.Success ? int.Parse(m.Groups[1].Value) : 0;
             town = m.Success && m.Groups[2].Value.EndsWith("_town", StringComparison.OrdinalIgnoreCase);
             return m.Success;
+        }
+
+        static readonly Regex Joined = new(@"\] : (.+?) has joined the area\.", RegexOptions.Compiled);
+
+        public static string ParseJoined(string line)
+        {
+            var m = Joined.Match(line);
+            return m.Success ? m.Groups[1].Value : null;
         }
 
         public static int ParseLevel(string line)
@@ -193,10 +206,17 @@ namespace CampaignPoE2
             return false;
         }
 
+        // Người cùng tổ đội (game báo "has joined the area"): bỏ qua cấp / thưởng của họ.
+        readonly HashSet<string> _others = new();
+        bool FromOther(string line) => _others.Any(n => line.Contains($"] : {n} ", StringComparison.Ordinal));
+
         // Một dòng log game → cập nhật tiến độ. true = cần vẽ lại.
         public bool Feed(string line)
         {
             if (Guide.ParseArea(line, out int area, out bool town)) { _s.AreaLevel = area; _s.InTown = town; return true; }
+            var joined = Guide.ParseJoined(line);
+            if (joined != null) { _others.Add(joined); return false; }
+            if (FromOther(line)) return false;
             int level = Guide.ParseLevel(line);
             if (level > 0) { _s.CharLevel = level; return true; }
             var got = Guide.ParseReceived(line);
