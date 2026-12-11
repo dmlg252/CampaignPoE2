@@ -311,6 +311,7 @@ namespace CampaignPoE2
         public long LogPos { get; set; } = -1;
         public bool ShowOptional { get; set; }
         public bool Locked { get; set; }
+        public bool Collapsed { get; set; }             // thu gọn còn một dòng
         public string LogPath { get; set; }
         public HashSet<string> Done { get; set; } = new();
         public List<int> Debts { get; set; } = new();

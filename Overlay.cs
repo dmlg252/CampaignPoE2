@@ -36,7 +36,9 @@ namespace CampaignPoE2
         IntPtr _hwnd;
         Forms.NotifyIcon _tray;
         IntPtr _game;
-        bool _userHidden, _dragging, _shown = true, _askReset;
+        bool _userHidden, _dragging, _shown = true, _askReset, _sawGame;
+        readonly List<UIElement> _fullOnly = new();
+        TextBlock _fold;
         uint _gamePid;
         [StructLayout(LayoutKind.Sequential)] struct Rect32 { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect32 r);
@@ -76,6 +78,7 @@ namespace CampaignPoE2
                 (Key.O, "O tuỳ chọn", () => { _settings.ShowOptional = !_settings.ShowOptional; Render(); }),
                 (Key.L, "L khoá chuột", () => SetLocked(!_settings.Locked)),
                 (Key.H, "H ẩn/hiện", ToggleHidden),
+                (Key.M, "M thu gọn", ToggleCollapsed),
             };
 
             Content = BuildLayout();
@@ -93,6 +96,10 @@ namespace CampaignPoE2
             buttons.Children.Add(Button("◀", () => Go(_settings.Index - 1)));
             buttons.Children.Add(Button("▶", () => Go(_settings.Index + 1)));
             buttons.Children.Add(Button("↺", () => { _askReset = !_askReset; Render(); }));
+            _fullOnly.AddRange(buttons.Children.Cast<UIElement>());
+            var fold = Button("—", ToggleCollapsed);
+            _fold = (TextBlock)fold.Child;
+            buttons.Children.Add(fold);
             buttons.Children.Add(Button("✕", Close));
             bar.Children.Add(buttons);
             _header.TextWrapping = TextWrapping.Wrap; _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.TextSize - 1;
@@ -172,11 +179,14 @@ namespace CampaignPoE2
             return row;
         }
 
+        void ToggleCollapsed() { _settings.Collapsed = !_settings.Collapsed; _askReset = false; Changed(); }
+
         void Header()
         {
             var z = _zones[_settings.Index];
             var act = _zones.Where(x => x.Act == z.Act).ToList();
             var t = TimeSpan.FromSeconds(_settings.Seconds);
+            if (_settings.Collapsed) { _header.Text = $"{z.Name} · {act.IndexOf(z) + 1}/{act.Count}"; return; }
             _header.Text = $"{(_settings.Locked ? "🔒 " : "")}Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}"
                 + (_settings.CharLevel > 0 ? $" · Lv {_settings.CharLevel}" : "")
                 + (_settings.AreaLevel > 0 && !_settings.InTown ? $"/vùng {_settings.AreaLevel}" : "")
@@ -187,6 +197,11 @@ namespace CampaignPoE2
         {
             var z = _zones[_settings.Index];
             Header();
+            bool small = _settings.Collapsed;
+            Width = small ? 260 : _settings.PanelWidth;
+            foreach (var b in _fullOnly) b.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
+            _fold.Text = small ? "▢" : "—";
+            _body.Visibility = small ? Visibility.Collapsed : Visibility.Visible;
             _body.Children.Clear();
             if (_askReset) ResetChoice();
             Missed();
@@ -226,7 +241,7 @@ namespace CampaignPoE2
                 TextWrapping = TextWrapping.Wrap,
             });
             _status.Text = ((_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "") + _warning).Trim();
-            _status.Visibility = _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            _status.Visibility = small || _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         // ↺: chọn làm lại act đang đứng hay cả chiến dịch (bước chọn này chống bấm nhầm).
@@ -309,10 +324,12 @@ namespace CampaignPoE2
         void Follow()
         {
             bool running = _game != IntPtr.Zero && IsWindow(_game);
+            _sawGame |= running;
             GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
-            bool show = !_userHidden && (!running || (!IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId)));
+            bool show = !_userHidden && (running ? !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId) : !_sawGame);   // đã tắt game thì ẩn theo
             Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
             _shown = show;
+            Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
             if (!show || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
             int x = origin.X + (int)(_settings.AnchorX * size.Right), y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
