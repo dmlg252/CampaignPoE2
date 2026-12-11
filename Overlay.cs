@@ -153,15 +153,7 @@ namespace CampaignPoE2
         }
 
         // Nút ✕: chỉ thu về khay, thoát hẳn bằng menu khay.
-        bool _toldTray;
-        void HideToTray()
-        {
-            _userHidden = true;
-            SetPeek(false);
-            if (_toldTray) return;
-            _toldTray = true;
-            _tray?.ShowBalloonTip(4000, "CampaignPoE2", "Đã thu về khay. Bấm icon để mở lại; chuột phải → Thoát để tắt hẳn.", Forms.ToolTipIcon.Info);
-        }
+        void HideToTray() { _userHidden = true; SetPeek(false); }
 
         void ApplyMouse()
         {
@@ -416,7 +408,7 @@ namespace CampaignPoE2
                     failed.Add(_hotkeys[i].key);
             if (failed.Count > 0) _warning = "\n⚠ Phím bị app khác chiếm: " + string.Join(", ", failed);
 
-            _tray = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Information, Text = "CampaignPoE2", Visible = true, ContextMenuStrip = new Forms.ContextMenuStrip() };
+            _tray = new Forms.NotifyIcon { Icon = AppIcon(), Text = "CampaignPoE2", Visible = true, ContextMenuStrip = new Forms.ContextMenuStrip() };
             var menu = _tray.ContextMenuStrip.Items;
             menu.Add("Xem bảng (không cần game)", null, (_, _) => SetPeek(!_peek));
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
@@ -428,12 +420,17 @@ namespace CampaignPoE2
             menu.Add("Phím tắt…", null, (_, _) => MessageBox.Show("Ctrl+Alt +\n" + string.Join("\n", _hotkeys.Select(h => h.label)), "CampaignPoE2"));
             menu.Add("Thoát", null, (_, _) => Close());
 
-            FindLog();
-            if (_game == IntPtr.Zero) _tray.ShowBalloonTip(4000, "CampaignPoE2", "Đang chờ game. Mở PoE2 thì bảng tự hiện; bấm icon này để xem trước.", Forms.ToolTipIcon.Info);
-            SetLocked(_settings.Locked);
+            FindLog();            SetLocked(_settings.Locked);
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             timer.Tick += (_, _) => Poll();
             timer.Start();
+        }
+
+        // Icon khay đúng cỡ màn hình, lấy từ app.ico nhúng trong exe.
+        static System.Drawing.Icon AppIcon()
+        {
+            using var s = typeof(Overlay).Assembly.GetManifestResourceStream("app.ico");
+            return new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize);
         }
 
         void PickLog()

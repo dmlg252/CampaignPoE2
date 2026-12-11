@@ -9,9 +9,11 @@
     <AssemblyName>CampaignPoE2</AssemblyName>
     <RootNamespace>CampaignPoE2</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <None Update="guide.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="guide.json" LogicalName="guide.json" />
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 </Project>

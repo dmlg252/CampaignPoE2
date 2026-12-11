@@ -111,6 +111,9 @@ namespace CampaignPoE2
                 Check(tail.ReadNewLines().SequenceEqual(new[] { "bc" }), "tail joins partial line");
                 File.Delete(log);
 
+                using (var icon = typeof(Program).Assembly.GetManifestResourceStream("app.ico"))
+                    Check(icon != null, "embedded icon");
+
                 _ = new Application();
                 var settings = new Settings { Index = At("Freythorn"), CharLevel = 9, AreaLevel = 10, Seconds = 1234, Debts = new() { At("Clearfell") } };
                 var window = new Overlay(z, settings, Path.Combine(outDir, "selftest-settings.json"));
