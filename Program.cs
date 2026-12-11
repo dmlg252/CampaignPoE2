@@ -90,6 +90,16 @@ namespace CampaignPoE2
             t2.Feed(lines, z, st2, p2);
             check(t2.Feed(lines, z, st2, p2) && p2.IsDone(river, task), "catch-up when started mid-game");
 
+            // Overlay đang ở act 1 mà bảng game toàn quest act 2: tự chuyển sang act 2.
+            var q2 = tracker.Quests.First(x => x.Act == 2 && x.Steps.Any(s => s.M.Length > 12));
+            var l4 = new[] { q2.Name.ToUpperInvariant(), q2.Steps.First(s => s.M.Length > 12).M };
+            var st4 = new Settings { Index = 0 };
+            var p4 = new Progress(z, st4);
+            var t4 = Tracker.Load();
+            t4.Feed(l4, z, st4, p4);
+            t4.Feed(l4, z, st4, p4);
+            check(z[st4.Index].Act == 2, "auto-switch act from tracker");
+
             // Quest đã xong biến mất khỏi bảng: chỉ còn "Finding the Forge" thì bước Renly (Secrets in the Dark) phải được tích.
             int vale = z.FindIndex(x => x.Act == 1 && x.Name == "The Red Vale");
             int renly = Array.FindIndex(z[vale].Must, m => m.Contains("Renly"));

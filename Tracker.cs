@@ -40,7 +40,8 @@ namespace CampaignPoE2
         public bool Unsure { get; private set; }    // lượt vừa đọc khác lượt trước
 
         // Chơi lại (reset): cho tự tích lại từ đầu.
-        public void Reset() { _ticked.Clear(); _last.Clear(); _synced = false; }
+        public void Reset() { _ticked.Clear(); _last.Clear(); _synced = false; _probeAct = 0; }
+        int _probeAct;  // act khác đoán được ở lượt đọc trước
         bool _synced;   // false = chưa bắt kịp tiến độ lần nào
 
         static string Letters(string s) => new(s.ToLowerInvariant().Where(c => c >= 'a' && c <= 'z').ToArray());
@@ -103,13 +104,32 @@ namespace CampaignPoE2
         // Một lượt đọc màn hình. Chỉ tin khi hai lượt liền nhau giống nhau. true = có việc vừa được tích.
         public bool Feed(IEnumerable<string> lines, IReadOnlyList<Zone> zones, Settings s, Progress progress)
         {
-            var seen = Parse(lines, zones[s.Index].Act);
+            var lineList = lines as IReadOnlyList<string> ?? lines.ToList();
+            var seen = Parse(lineList, zones[s.Index].Act);
+            // Chưa bắt kịp mà bảng không có quest nào của act đang hiện: thử act khác, hai lượt liền cùng act thì chuyển sang.
+            if (!_synced && seen.Count == 0)
+            {
+                int bestAct = 0; Dictionary<string, int> best = null;
+                foreach (int a in zones.Select(z => z.Act).Distinct())
+                {
+                    if (a == zones[s.Index].Act) continue;
+                    var other = Parse(lineList, a);
+                    if (other.Count > (best?.Count ?? 0)) { best = other; bestAct = a; }
+                }
+                if (best == null) { _probeAct = 0; return false; }
+                bool again = _probeAct == bestAct;
+                _probeAct = bestAct; _last = best; Unsure = !again;
+                if (!again) return false;
+                progress.MoveTo(zones.ToList().FindIndex(z => z.Act == bestAct));
+                seen = best;
+            }
             var sure = seen.Where(x => _last.TryGetValue(x.Key, out int o) && o == x.Value).ToDictionary(x => x.Key, x => x.Value);
             Unsure = sure.Count < seen.Count;
             _last = seen;
             if (sure.Count == 0) return false;
 
             bool changed = false;
+            int far = -1;
             int maxSeen = sure.Keys.Where(_idx.ContainsKey).Select(k => _idx[k]).DefaultIfEmpty(-1).Max();
             // Lần đọc chắc đầu tiên (mở app giữa chừng): quét cả act để bắt kịp tiến độ thật.
             bool catchUp = !_synced;
@@ -133,10 +153,14 @@ namespace CampaignPoE2
                     if (progress.IsDone(i, t) || !_ticked.Add($"{i}|{t}")) continue;
                     progress.Toggle(i, t);
                     changed = true;
+                    far = Math.Max(far, i);
                 }
-            // Bắt kịp xong: đứng ở vùng đầu tiên (từ vị trí hiện tại) còn việc chưa tích.
+            // Bắt kịp xong: nhảy tới vùng xa nhất đã tích được, rồi qua các vùng đã xong hết việc.
             if (catchUp && changed)
+            {
+                if (far > s.Index) progress.MoveTo(far);
                 while (s.Index + 1 < zones.Count && zones[s.Index + 1].Act == act && progress.Complete(s.Index)) progress.MoveTo(s.Index + 1);
+            }
             return changed;
         }
     }
