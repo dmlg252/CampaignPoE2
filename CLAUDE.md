@@ -7,7 +7,7 @@ Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 
 - Xem giao diện: `dist\CampaignPoE2.exe --selftest <thư mục>` → `overlay.png`
 
 ## Map
-`Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `View.cs` giao diện bảng (kiểu macOS) · `Program.cs` khởi động + selftest · `guide.json` nội dung · `make-icon.ps1` vẽ `app.ico`
+`Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `View.cs` thẻ đầy đủ · `Styles.cs` thẻ mini, chữ trong suốt (mặc định), thanh ngang · `Themes.cs` kiểu game, tối giản, speedrun · `Program.cs` khởi động + selftest · `guide.json` nội dung · `make-icon.ps1` vẽ `app.ico`
 
 ## Gotchas
 - Exe một file: `release.ps1` (dùng nguồn nuget.org, bắt buộc `IncludeAllContentForSelfExtract`, nếu không WPF crash DirectWriteForwarder). Đường dẫn cạnh exe lấy từ `Environment.ProcessPath`.
