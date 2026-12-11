@@ -41,6 +41,21 @@ namespace CampaignPoE2
 
         // Chơi lại (reset): cho tự tích lại từ đầu.
         public void Reset() { _ticked.Clear(); _last.Clear(); _synced = false; _probeAct = 0; }
+        Dictionary<string, List<(int zone, int before)>> _byQuest;   // quest → các việc của nó nằm ở vùng nào
+
+        Dictionary<string, List<(int zone, int before)>> BuildByQuest(IReadOnlyList<Zone> zones)
+        {
+            var map = new Dictionary<string, List<(int, int)>>();
+            for (int i = 0; i < zones.Count; i++)
+                foreach (var m in zones[i].Must)
+                    if (_rules.TryGetValue($"{zones[i].Act}|{zones[i].Name}|{m}", out var r))
+                    {
+                        if (!map.TryGetValue(r.Q, out var l)) map[r.Q] = l = new();
+                        l.Add((i, r.Before));
+                    }
+            return map;
+        }
+
         int _probeAct;  // act khác đoán được ở lượt đọc trước
         bool _synced;   // false = chưa bắt kịp tiến độ lần nào
 
@@ -130,7 +145,16 @@ namespace CampaignPoE2
 
             bool changed = false;
             int far = -1;
-            int maxSeen = sure.Keys.Where(_idx.ContainsKey).Select(k => _idx[k]).DefaultIfEmpty(-1).Max();
+            // Mốc tiến độ F: vùng xa nhất mà các quest đang hiện trên bảng cho thấy người chơi đã tới.
+            // Mỗi quest hiện → vùng của việc đầu tiên nó còn dở (hoặc việc cuối cùng nếu hết việc). Quest vắng mà việc nằm ở vùng trước F → đã xong.
+            _byQuest ??= BuildByQuest(zones);
+            int front = -1;
+            foreach (var (q, o) in sure)
+            {
+                if (!_byQuest.TryGetValue(q, out var rs) || rs.Count == 0) continue;
+                var pending = rs.Where(x => o >= x.before).Select(x => x.zone).ToList();
+                front = Math.Max(front, pending.Count > 0 ? pending.Min() : rs.Max(x => x.zone));
+            }
             // Lần đọc chắc đầu tiên (mở app giữa chừng): quét cả act để bắt kịp tiến độ thật.
             bool catchUp = !_synced;
             _synced = true;
@@ -146,7 +170,7 @@ namespace CampaignPoE2
                     int o;
                     if (!sure.TryGetValue(r.Q, out o))
                     {
-                        if (!_idx.TryGetValue(r.Q, out int qi) || qi >= maxSeen) continue;
+                        if (i >= front) continue;
                         o = -1;
                     }
                     if (o >= r.Before) continue;
