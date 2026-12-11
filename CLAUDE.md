@@ -7,7 +7,7 @@ Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 
 - Xem giao diện: `dist\CampaignPoE2.exe --selftest <thư mục>` → `overlay.png`
 
 ## Map
-`Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `View.cs` giao diện (chữ trong suốt) · `Program.cs` khởi động + selftest · `guide.json` nội dung · `make-icon.ps1` vẽ `app.ico`
+`Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `View.cs` giao diện (chữ trong suốt) · `Program.cs` khởi động + selftest · `guide.json` nội dung · `Ocr.cs` chụp + đọc chữ · `Tracker.cs` khớp bảng nhiệm vụ → tự tích (`quests.json` sinh bằng `tools/gen-quests.py`, `autotick.json` ghép việc ↔ bước; thử ảnh thật: `--ocr ảnh.png kq.txt`) · `make-icon.ps1` vẽ `app.ico`
 
 `Overlay.cs` (grep tên hàm rồi đọc đúng đoạn): khay `BuildTray` · điều hướng `Go/GoAct/TickNext/Reset` · ẩn/thu/khoá `Toggle*/SetPeek/SetLocked/ApplyMouse` · bám cửa sổ game `GameArea/Follow/Drag` · log `Poll/PickLog/FindLog/ReadLog` · lưu `Changed/Save`
 

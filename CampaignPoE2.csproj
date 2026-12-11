@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net11.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -17,6 +17,8 @@
   <ItemGroup>
     <None Update="guide.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="guide.json" LogicalName="guide.json" />
+    <EmbeddedResource Include="quests.json" LogicalName="quests.json" />
+    <EmbeddedResource Include="autotick.json" LogicalName="autotick.json" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 </Project>

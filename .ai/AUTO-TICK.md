@@ -1,7 +1,7 @@
-# Tự tích nhiệm vụ — phương án đã chốt (2026-12-11, chưa code)
+# Tự tích nhiệm vụ — phương án đã chốt (2026-12-11, đã code: `Ocr.cs`, `Tracker.cs`, `autotick.json` 130/179; còn thiếu log thoại + thử trong game)
 
 ## Dữ liệu (đã bóc từ `D:\Long\Game\Path of Exile 2\Content.ggpk`, máy này)
-- `queststates`: Quest@0, Order@16 (giảm dần khi tiến), FlagsPresent@20 (list→`questflags`), Text@52, Message@61 = dòng mục tiêu trên bảng nhiệm vụ ("Slay the Bloated Miller" → "Enter town"). `quest`: Id@0, Act@8, Name@12.
+- `queststates`: Quest@0, Order@16 (giảm dần khi tiến), FlagsPresent@20 (list→`questflags`), Text@52, chữ trên bảng nhiệm vụ = cột 89 (dự phòng Message@61) ("Slay the Bloated Miller" → "Enter town"). `quest`: Id@0, Act@8, Name@12.
 - `npctextaudio`: Id@0, Text@16. Có lời lúc boss chết cho một số boss (`JamanraDeath`, `ClearfellGuardMillerDeath*`, `RenlyCountDead`…).
 - Cách đọc: LibBundledGGPK3, `new BundledGGPK(stream, false, false)` rồi `Index.ParsePaths()` (true thì ném lỗi); file `data/balance/<tên>.datc64`; dòng cố định, sau mốc 8×0xBB là chuỗi UTF-16.
 - `Client.txt` hiện chỉ có dòng tải game (chưa chơi): dạng dòng thoại `] Tên: câu` CHƯA kiểm chứng. `chat_language=en`.

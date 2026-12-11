@@ -55,6 +55,8 @@ namespace CampaignPoE2
         bool _userHidden, _dragging, _peek;
         string _warning = "";
         int _tick;
+        readonly Tracker _tracker = Tracker.Load();
+        bool _reading;
 
         public Overlay(List<Zone> zones, Settings settings, string settingsPath)
         {
@@ -130,6 +132,9 @@ namespace CampaignPoE2
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
+            var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };
+            auto.CheckedChanged += (_, _) => { _settings.AutoTick = auto.Checked; Save(); };
+            menu.Add(auto);
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
             menu.Add("Reset act này", null, (_, _) => Reset(true));
             menu.Add("Reset toàn bộ (nhân vật mới)", null, (_, _) => Reset(false));
@@ -176,6 +181,7 @@ namespace CampaignPoE2
 
         void Reset(bool actOnly)
         {
+            _tracker.Reset();
             if (actOnly) _progress.ResetAct(); else _progress.Reset();
             Changed();
         }
@@ -265,6 +271,25 @@ namespace CampaignPoE2
             if (_tick % 6 == 0) FindLog();          // 3 giây
             Follow();
             if (GameRunning || _tick % 4 == 0) ReadLog();   // không có game thì 2 giây ngó một lần
+            if (_tick % 4 == 0) ReadScreen();               // 2 giây
+        }
+
+        // Chỉ đọc màn hình khi game đang ở trước mặt.
+        async void ReadScreen()
+        {
+            if (_reading || !_settings.AutoTick || !Ocr.Available || !GameArea(out var origin, out var size)) return;
+            GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
+            if (front != _gamePid) return;
+            _reading = true;
+            try
+            {
+                using var shot = Ocr.Capture(Ocr.TrackerArea(origin.X, origin.Y, size.Right, size.Bottom));
+                var lines = await System.Threading.Tasks.Task.Run(() => Ocr.Read(shot));
+                if (_tracker.Feed(lines, _zones, _settings, _progress)) Changed();
+            }
+            // Màn hình khoá / chụp hụt: bỏ lượt này.
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is System.Runtime.InteropServices.COMException || e is ArgumentException) { }
+            finally { _reading = false; }
         }
 
         void PickLog()

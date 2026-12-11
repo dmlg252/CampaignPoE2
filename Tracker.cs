@@ -1,0 +1,121 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+// Khớp chữ đọc được trên bảng nhiệm vụ của game với bước trong quests.json, rồi tự tích việc tương ứng.
+namespace CampaignPoE2
+{
+    public class QuestStep { public int O { get; set; } public string M { get; set; } }
+    public class Quest { public string Id { get; set; } public int Act { get; set; } public string Name { get; set; } public QuestStep[] Steps { get; set; } }
+    // Việc coi như xong khi bảng nhiệm vụ hiện quest Q ở bước có thứ tự < Before (thứ tự giảm dần khi tiến).
+    public class AutoRule { public string Key { get; set; } public string Q { get; set; } public int Before { get; set; } }
+
+    public class Tracker
+    {
+        readonly List<Quest> _quests;
+        readonly Dictionary<string, AutoRule> _rules;
+        Dictionary<string, int> _last = new();
+        readonly HashSet<string> _ticked = new();   // mỗi việc chỉ tự tích một lần: người chơi bỏ tích thì thôi
+
+        public Tracker(List<Quest> quests, IEnumerable<AutoRule> rules)
+        {
+            _quests = quests;
+            _rules = rules.ToDictionary(r => r.Key);
+        }
+
+        static T Embedded<T>(string name)
+        {
+            using var s = typeof(Tracker).Assembly.GetManifestResourceStream(name);
+            return JsonSerializer.Deserialize<T>(s, Guide.Json);
+        }
+
+        public static Tracker Load() => new(Embedded<List<Quest>>("quests.json"), Embedded<List<AutoRule>>("autotick.json"));
+
+        public IEnumerable<AutoRule> Rules => _rules.Values;
+        public IEnumerable<Quest> Quests => _quests;
+
+        // Chơi lại (reset): cho tự tích lại từ đầu.
+        public void Reset() { _ticked.Clear(); _last.Clear(); }
+
+        static string Letters(string s) => new(s.ToLowerInvariant().Where(c => c >= 'a' && c <= 'z').ToArray());
+
+        // Tìm `pattern` gần đúng trong `text`: trả vị trí kết thúc, -1 nếu sai quá 1/10 số chữ.
+        static int Find(string text, string pattern)
+        {
+            int m = pattern.Length;
+            if (m == 0) return -1;
+            var col = Enumerable.Range(0, m + 1).ToArray();
+            int best = m / 10 + 1, end = -1;
+            for (int j = 0; j < text.Length; j++)
+            {
+                int diag = col[0];
+                for (int i = 1; i <= m; i++)
+                {
+                    int up = col[i];
+                    col[i] = Math.Min(diag + (pattern[i - 1] == text[j] ? 0 : 1), Math.Min(up, col[i - 1]) + 1);
+                    diag = up;
+                }
+                if (col[m] < best) { best = col[m]; end = j + 1; }
+            }
+            return end;
+        }
+
+        static bool Same(string a, string b) => Math.Abs(a.Length - b.Length) <= b.Length / 8 && Find(a, b) >= 0;
+
+        // Dòng chữ (từ trên xuống) → bước hiện tại của từng quest trong act đó.
+        public Dictionary<string, int> Parse(IEnumerable<string> lines, int act)
+        {
+            var blocks = new List<(List<Quest> quests, System.Text.StringBuilder text)>();
+            foreach (var line in lines.Select(Letters))
+            {
+                // Nhận tên quest của mọi act để chữ của quest act khác không bị gán cho quest phía trên.
+                var heads = _quests.Where(q => Same(line, Letters(q.Name))).ToList();
+                if (heads.Count > 0) blocks.Add((heads.Where(q => q.Act == act).ToList(), new()));
+                else if (blocks.Count > 0) blocks[^1].text.Append(line);
+            }
+
+            var seen = new Dictionary<string, int>();
+            foreach (var (heads, text) in blocks)
+                foreach (var q in heads)
+                {
+                    var rest = text.ToString();
+                    int order = int.MinValue;
+                    // Câu dài khớp trước rồi cắt đi, để câu ngắn nằm trong nó không khớp ké.
+                    foreach (var g in q.Steps.GroupBy(s => Letters(s.M)).OrderByDescending(g => g.Key.Length))
+                    {
+                        if (g.Key.Length < 8) continue;
+                        int end = Find(rest, g.Key);
+                        if (end < 0) continue;
+                        rest = rest.Remove(Math.Max(0, end - g.Key.Length), Math.Min(g.Key.Length, end));
+                        order = Math.Max(order, g.Max(s => s.O));   // còn dòng ở bước trước thì tính theo nó
+                    }
+                    if (order > int.MinValue) seen[q.Id] = order;
+                }
+            return seen;
+        }
+
+        // Một lượt đọc màn hình. Chỉ tin khi hai lượt liền nhau giống nhau. true = có việc vừa được tích.
+        public bool Feed(IEnumerable<string> lines, IReadOnlyList<Zone> zones, Settings s, Progress progress)
+        {
+            var seen = Parse(lines, zones[s.Index].Act);
+            var sure = seen.Where(x => _last.TryGetValue(x.Key, out int o) && o == x.Value).ToDictionary(x => x.Key, x => x.Value);
+            _last = seen;
+            if (sure.Count == 0) return false;
+
+            bool changed = false;
+            var near = Enumerable.Range(0, zones.Count)
+                .Where(i => i >= s.Index - 4 && i <= s.Index + 1 || s.Debts.Contains(i)).ToList();
+            foreach (int i in near)
+                for (int t = 0; t < zones[i].Must.Length; t++)
+                {
+                    var key = $"{zones[i].Act}|{zones[i].Name}|{zones[i].Must[t]}";
+                    if (!_rules.TryGetValue(key, out var r) || !sure.TryGetValue(r.Q, out int o) || o >= r.Before) continue;
+                    if (progress.IsDone(i, t) || !_ticked.Add($"{i}|{t}")) continue;
+                    progress.Toggle(i, t);
+                    changed = true;
+                }
+            return changed;
+        }
+    }
+}

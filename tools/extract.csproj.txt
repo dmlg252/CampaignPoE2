@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net11.0</TargetFramework><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+<ItemGroup><Reference Include="D:\Long\Code\poe smoother\libs\Lib*.dll;D:\Long\Code\poe smoother\libs\SystemExtensions.dll" /><None Include="D:\Long\Code\poe smoother\libs\oo2core.dll" CopyToOutputDirectory="PreserveNewest" /></ItemGroup></Project>

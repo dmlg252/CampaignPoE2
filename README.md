@@ -13,7 +13,7 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 - Cảnh báo khi cấp lệch vùng, mẹo rush theo cấp, đồng hồ thời gian chơi.
 - Bám cửa sổ game, tự ẩn khi bạn thu nhỏ, tắt game hoặc chuyển sang app khác. Kéo bằng dòng tiêu đề để đổi chỗ.
 - Làm lại từ đầu: chuột phải icon khay → **Reset act này** hoặc **Reset toàn bộ**.
-- Boss chết game không ghi log: bấm dòng việc (hoặc Ctrl+Alt+Enter) nếu muốn tích ngay.
+- Boss, đồ, vật: app đọc chữ bảng nhiệm vụ bên phải màn hình (2 giây một lần, khi game ở trước) rồi tự tích. Cần game tiếng Anh, chạy cửa sổ / fullscreen không viền; tắt được ở menu khay. Chưa thử với bản 1.0. Việc nào không tự tích thì bấm dòng việc (hoặc Ctrl+Alt+Enter).
 
 ## Phím tắt (Ctrl+Alt + …)
 | Phím | Việc |

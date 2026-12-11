@@ -17,6 +17,8 @@ namespace CampaignPoE2
             // Thư mục chứa exe (bản một file giải nén ra chỗ tạm nên không dùng AppContext.BaseDirectory).
             var dir = Path.GetDirectoryName(Environment.ProcessPath);
             var guidePath = Path.Combine(dir, "guide.json");
+            // --ocr <ảnh chụp cả màn hình game> <file kết quả>: xem app đọc được gì từ bảng nhiệm vụ.
+            if (args.Length >= 3 && args[0] == "--ocr") return OcrFile(args[1], args[2]);
             if (args.Length >= 1 && args[0] == "--selftest")
                 return SelfTest(guidePath, args.Length > 1 ? args[1] : dir);
 
@@ -37,6 +39,51 @@ namespace CampaignPoE2
             return 0;
         }
 
+        static int OcrFile(string image, string output)
+        {
+            using var full = new System.Drawing.Bitmap(image);
+            var area = Ocr.TrackerArea(0, 0, full.Width, full.Height);
+            using var shot = full.Clone(area, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var lines = System.Threading.Tasks.Task.Run(() => Ocr.Read(shot)).Result;
+            var tracker = Tracker.Load();
+            var found = Enumerable.Range(1, 6).SelectMany(act => tracker.Parse(lines, act).Select(x => $"act {act}: {x.Key} bước {x.Value}"));
+            File.WriteAllLines(output, lines.Append("---").Concat(found));
+            return 0;
+        }
+
+        // Đọc màn hình: dữ liệu khớp guide, khớp chữ, và bộ nhận chữ của Windows đọc ảnh giả lập bảng nhiệm vụ.
+        static void CheckAutoTick(List<Zone> z, Action<bool, string> check)
+        {
+            var tracker = Tracker.Load();
+            var keys = z.SelectMany(x => x.Must.Select(m => $"{x.Act}|{x.Name}|{m}")).ToHashSet();
+            var quests = tracker.Quests.ToDictionary(q => q.Id);
+            foreach (var r in tracker.Rules)
+                check(keys.Contains(r.Key) && quests.TryGetValue(r.Q, out var q) && q.Steps.Min(x => x.O) < r.Before, "bad autotick rule: " + r.Key);
+
+            var lines = new[] { "REACHING CLEARFELL", "← Enter town", "TREACHEROUS GROUND", "← Slay the Devourer" };
+            var seen = tracker.Parse(lines, 1);
+            check(seen.GetValueOrDefault("TheMiller", -1) == 4 && seen.ContainsKey("MudBurrower"), "tracker parse");
+
+            if (!Ocr.Available) { check(false, "Windows chưa có bộ nhận chữ tiếng Anh"); return; }
+            using var bmp = new System.Drawing.Bitmap(480, 160);
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+            using (var font = new System.Drawing.Font("Segoe UI", 15, System.Drawing.GraphicsUnit.Pixel))
+            {
+                g.Clear(System.Drawing.Color.FromArgb(20, 18, 16));
+                for (int i = 0; i < lines.Length; i++) g.DrawString(lines[i], font, System.Drawing.Brushes.Silver, 12, 12 + i * 30);
+            }
+            var read = System.Threading.Tasks.Task.Run(() => Ocr.Read(bmp)).Result;
+            check(tracker.Parse(read, 1).GetValueOrDefault("TheMiller", -1) == 4, "ocr read: " + string.Join(" / ", read));
+
+            // Hai lượt đọc giống nhau thì tích việc giết boss Miller.
+            var st = new Settings();
+            var p = new Progress(z, st);
+            int river = z.FindIndex(x => x.Name == "The Riverbank");
+            int task = Array.FindIndex(z[river].Must, m => m.Contains("Miller"));
+            check(!tracker.Feed(lines, z, st, p) && !p.IsDone(river, task), "one read must not tick");
+            check(tracker.Feed(lines, z, st, p) && p.IsDone(river, task), "two reads tick the boss");
+        }
+
         // Kiểm tra tự động: dữ liệu, nhận vùng, đọc log, và chụp ảnh overlay ra PNG.
         static int SelfTest(string guidePath, string outDir)
         {
@@ -49,6 +96,7 @@ namespace CampaignPoE2
                 Check(z.Select(x => x.Act).Distinct().SequenceEqual(new[] { 1, 2, 3, 4, 5, 6 }), "acts must be 1..6 in order");
                 Check(z.All(x => !string.IsNullOrWhiteSpace(x.Name) && x.Must.Length > 0), "every zone needs a name and a step");
                 int At(string n, int from = 0) => z.FindIndex(from, x => x.Name == n);
+                CheckAutoTick(z, Check);
 
                 Check(Guide.ParseZone("2026/12/10 10:00:00 1 a [INFO Client 1] : You have entered Clearfell.") == "Clearfell", "parse entered");
                 Check(Guide.ParseZone("2026/12/10 10:00:00 1 a [INFO Client 1] [SCENE] Set Source [The Grelwood]") == "The Grelwood", "parse scene");

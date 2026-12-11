@@ -1,0 +1,38 @@
+using System; using System.IO; using System.Linq; using System.Text;
+var fs = new FileStream(@"D:\Long\Game\Path of Exile 2\Content.ggpk", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+using var g = new LibBundledGGPK3.BundledGGPK(fs, false, false);
+var idx = g.Index;
+Console.WriteLine($"unparsed paths: {idx.ParsePaths()}");
+Directory.CreateDirectory("out");
+foreach (var f in idx.Files.Values.Where(f => f.Path != null && f.Path.StartsWith("data/balance/") && f.Path.EndsWith(".datc64"))) {
+  var name = Path.GetFileNameWithoutExtension(f.Path);
+  if (!f.Path.Substring(13).Contains('/') && (name.Contains("quest") || name.Contains("npc") || name.Contains("mappin") || name.Contains("worldarea") || name.Contains("monstervar") || name.Contains("baseitemtype") || name.Contains("textaudio") || name.Contains("mapicon") || name.Contains("boss"))) {
+    try { var b = f.Read().ToArray(); Dump(name, b); } catch (Exception e) { Console.WriteLine(name + " ERR " + e.Message); }
+  }
+}
+void Dump(string name, byte[] b) {
+  int rows = BitConverter.ToInt32(b, 0), mark = -1;
+  for (int i = 4; i <= b.Length - 8; i++) if (BitConverter.ToUInt64(b, i) == 0xbbbbbbbbbbbbbbbbUL) { mark = i; break; }
+  if (rows <= 0 || mark < 0) { Console.WriteLine($"{name} rows={rows} empty"); return; }
+  int size = (mark - 4) / rows, var_ = b.Length - mark;
+  var sb = new StringBuilder();
+  for (int r = 0; r < rows; r++) {
+    sb.Append(r);
+    int start = 4 + r * size;
+    for (int o = 0; o + 8 <= size; o++) {
+      long p = BitConverter.ToInt64(b, start + o);
+      if (p < 8 || p >= var_ - 4 || (p & 1) != 0) continue;
+      var s = Str(b, mark + (int)p);
+      if (s != null) { sb.Append($"\t{o}:{s}"); o += 7; }
+    }
+    sb.Append('\n');
+  }
+  File.WriteAllText($"out/{name}.tsv", sb.ToString()); File.WriteAllBytes($"out/{name}.bin", b);
+  Console.WriteLine($"{name} rows={rows} size={size}");
+}
+string Str(byte[] cur, int at) {
+  int b_len = cur.Length;
+  var sb = new StringBuilder();
+  for (int i = at; i + 1 < b_len && sb.Length < 400; i += 2) { char c = BitConverter.ToChar(cur, i); if (c == 0) break; if (c < 32 && c != '\n' && c != '\r') return null; if (c > 0x2122) return null; sb.Append(c == '\n' || c == '\r' ? ' ' : c); }
+  return sb.Length < 2 ? null : sb.ToString();
+}
