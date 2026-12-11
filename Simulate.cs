@@ -87,6 +87,7 @@ namespace CampaignPoE2
                     }
                     for (int i = 0; i < lines.Length; i++) g.DrawString(lines[i], font, Brushes.Gainsboro, area.Width / 12f, size + i * size * 1.7f);
                 }
+                bmp.Save(Path.Combine(outDir, $"sim-{h}p.png"));   // để người xem được ảnh giả
                 System.Threading.Tasks.Task.Run(() => Ocr.Read(bmp, h)).Wait();   // làm nóng
                 watch.Restart();
                 var read = System.Threading.Tasks.Task.Run(() => Ocr.Read(bmp, h)).Result;
