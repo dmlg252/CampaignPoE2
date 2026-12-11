@@ -27,3 +27,4 @@
 3. Thêm khớp lời thoại sau khi có log chơi thật.
 - Không đọc bộ nhớ / chèn vào game.
 - Giới hạn: thưởng phụ, bước không hiện trên bảng nhiệm vụ vẫn bấm tay; cần ảnh chụp màn hình thật để chỉnh vùng OCR.
+- Bản 1.0: bảng nhiệm vụ có quest league (A Call to Arms, Forged in Blood) chen giữa → quests.json giữ tên act 0 làm vách ngăn; game tự viết "Travel to <vùng>" khi việc ở vùng khác (không có trong ggpk).

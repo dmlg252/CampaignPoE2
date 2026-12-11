@@ -109,6 +109,31 @@ namespace CampaignPoE2
             var l3 = new[] { "FINDING THE FORGE", "Travel to Ogham Village", "OMINOUS ALTARS", "Search for Freythorn above the Hunting Grounds" };
             t3.Feed(l3, z, st3, p3);
             check(t3.Feed(l3, z, st3, p3) && p3.IsDone(vale, renly), "finished quest absent from tracker ticks its steps");
+
+            // Mô hình vị trí: mở app từ đầu (vùng 0), đọc bảng nhiệm vụ → phải nhảy đúng vùng cao nhất còn việc.
+            int Zi(string name, int nth = 0) => Enumerable.Range(0, z.Count).Where(i => z[i].Act == 1 && z[i].Name == name).ElementAt(nth);
+            void Case(string label, string[] l, int want, params int[] debts)
+            {
+                var st5 = new Settings { Index = 0 };
+                var p5 = new Progress(z, st5);
+                var t5 = Tracker.Load();
+                t5.Feed(l, z, st5, p5); t5.Feed(l, z, st5, p5);
+                bool before = Enumerable.Range(0, want).Where(i => !debts.Contains(i)).All(p5.Complete);
+                check(st5.Index == want && before && debts.All(st5.Debts.Contains),
+                    $"{label}: tới {z[st5.Index].Name}#{st5.Index} (cần #{want}), low {t5.LastLow} pos {t5.LastPos}, nợ [{string.Join(",", st5.Debts)}]");
+            }
+            // Ảnh thật bản 1.0 (chữ OCR đọc y nguyên, có lỗi và quest league chen giữa).
+            Case("shot 1.0", new[] { "öre", "well", "*Finding thé Forge", "Travel toOgham Village", "- Ominous Altars'",
+                "Se'åiiéfi$for Freythom above the Hunting Grounds", "The Trail of Corruption", "Travel to Ogham Farmlands",
+                "A Call to Arms", "ELL CåtWéöSåpplies gna'then speak to Varic to travel to", "the Corrupted Hamlet (35/35)",
+                "Forged in Blood", "of the Praetor" }, Zi("Hunting Grounds"));
+            // Bỏ qua Freythorn, đang ở Ogham Village: vị trí là Village, Hunting Grounds + Freythorn thành nợ.
+            Case("skip Freythorn", new[] { "OMINOUS ALTARS", "Find Freythorn", "THE TRAIL OF CORRUPTION", "Kill the Executioner" },
+                Zi("Ogham Village"), Zi("Hunting Grounds"), Zi("Freythorn"));
+            // Đầu act: đang tìm rune ở Red Vale.
+            Case("red vale", new[] { "SECRETS IN THE DARK", "Search the Red Vale for the 3 Runes of Power" }, Zi("The Red Vale"));
+            // Quay lại Grelwood cắm spikes (Grelwood lần 2).
+            Case("grelwood 2", new[] { "SECRETS IN THE DARK", "Stab the 2 remaining Rune Spikes into the Tree of Souls" }, Zi("The Grelwood", 1));
         }
 
         // Kiểm tra tự động: dữ liệu, nhận vùng, đọc log, và chụp ảnh overlay ra PNG.
