@@ -168,7 +168,7 @@ namespace CampaignPoE2
                 task.LineHeight = (Body + 3) * 1.4;
                 task.Margin = new Thickness(11, 7, 11, 8);
                 var strip = new Border { Child = task, BorderBrush = Brush(done ? Green : cur ? Yellow : Base), BorderThickness = new Thickness(5, 0, 0, 0), CornerRadius = new CornerRadius(5) };
-                var tick = Press(strip, () => { _progress.Toggle(_settings.Index, ti); Changed(); }, Brush("#8C1E1E2E"));
+                var tick = Press(strip, () => { _progress.Toggle(_settings.Index, ti); Changed(); }, Brush("#401E1E2E"));
                 tick.ToolTip = done ? "Bấm để bỏ tích" : "Bấm khi xong";
                 Add(tick, several && ti < z.Must.Length - 1 ? 4 : 10);
             }
