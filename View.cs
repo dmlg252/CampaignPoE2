@@ -116,7 +116,7 @@ namespace CampaignPoE2
         void TitleRow(Zone z)
         {
             var act = _zones.Where(x => x.Act == z.Act).ToList();
-            var title = Text("", Mauve, Body + 5, FontWeights.Bold);
+            var title = Text("", Mauve, Body + 3, FontWeights.Bold);
             title.Inlines.Add(new Run(z.Name));
             title.Inlines.Add(new Run($"   Act {z.Act} · {act.IndexOf(z) + 1}/{act.Count}") { Foreground = Brush(Blue), FontSize = Body, FontWeight = FontWeights.Normal });
             title.VerticalAlignment = VerticalAlignment.Center;
@@ -162,21 +162,30 @@ namespace CampaignPoE2
                 int ti = i;
                 bool done = _progress.IsDone(_settings.Index, ti), cur = ti == t;
                 bool several = z.Must.Length > 1;
-                string label = !several ? (done ? "✓ Xong vùng này" : z.Must[ti]) : (done ? "✓  " : cur ? "" : "○  ") + z.Must[ti];
-                var task = Text(label, done ? Green : White, Body + 3, cur || !several ? FontWeights.SemiBold : FontWeights.Normal);
-                if (done && several) task.Opacity = 0.65;
-                task.LineHeight = (Body + 3) * 1.4;
-                task.Margin = new Thickness(11, 7, 11, 8);
+                // Nhiều việc: đánh số theo thứ tự; việc xong ✓ + gạch, việc kế tiếp ▶ màu vàng.
+                var task = Text("", done ? Green : cur ? Yellow : White, Body + 1, cur || !several ? FontWeights.SemiBold : FontWeights.Normal);
+                if (!several) task.Inlines.Add(new Run(done ? "✓ Xong vùng này" : z.Must[ti]));
+                else
+                {
+                    task.Inlines.Add(new Run(done ? "✓ " : cur ? $"▶ {ti + 1}. " : $"{ti + 1}. ") { FontWeight = FontWeights.Bold });
+                    var run = new Run(z.Must[ti]);
+                    if (done) run.TextDecorations = TextDecorations.Strikethrough;
+                    task.Inlines.Add(run);
+                }
+                if (done && several) task.Opacity = 0.6;
+                else if (several && !cur) task.Opacity = 0.85;
+                task.LineHeight = (Body + 1) * 1.45;
+                task.Margin = new Thickness(10, 5, 10, 6);
                 var strip = new Border { Child = task, BorderBrush = Brush(done ? Green : cur ? Yellow : Base), BorderThickness = new Thickness(5, 0, 0, 0), CornerRadius = new CornerRadius(5) };
                 var tick = Press(strip, () => { _progress.Toggle(_settings.Index, ti); Changed(); }, Brush("#401E1E2E"));
                 tick.ToolTip = done ? "Bấm để bỏ tích" : "Bấm khi xong";
-                Add(tick, several && ti < z.Must.Length - 1 ? 4 : 10);
+                Add(tick, ti == 0 ? 10 : 5);
             }
 
             if (z.Move != null)
             {
-                var move = Text("→  " + z.Move, Teal, Body + 1);
-                move.LineHeight = (Body + 1) * 1.45;
+                var move = Text("→  " + z.Move, Teal, Body);
+                move.LineHeight = Body * 1.5;
                 Add(move, 10);
             }
 
