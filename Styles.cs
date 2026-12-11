@@ -127,12 +127,23 @@ namespace CampaignPoE2
             _progressBar.Visibility = _status.Visibility = Visibility.Collapsed;
         }
 
-        // Nhãn đặc màu, chữ đen: liếc là thấy giữa cảnh game.
-        Border Solid(string text, string color, double size)
+        const string Ivory = "#F3EDE0", Sand = "#CDC4B2", Gold = "#E6C384", Coral = "#EBA27E", Ink = "#D916130F";
+
+        // Pha màu loại thưởng với màu ngà cho dịu, vẫn phân biệt được.
+        static string Soft(string hex)
         {
-            var label = Text(text, "#141416", size, FontWeights.Bold);
-            label.Margin = new Thickness(9, 2, 9, 3);
-            return new Border { Child = label, Background = Brush(color), CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left };
+            var c = Brush(hex).Color;
+            var w = Brush(Ivory).Color;
+            byte Mix(byte x, byte y) => (byte)(x * 0.7 + y * 0.3);
+            return $"#{Mix(c.R, w.R):X2}{Mix(c.G, w.G):X2}{Mix(c.B, w.B):X2}";
+        }
+
+        // Nhãn nền tối, viền mảnh cùng màu chữ — cùng một dáng với khung việc đang làm.
+        Border Label(string text, string color, double size)
+        {
+            var label = Text(text, color, size, FontWeights.SemiBold);
+            label.Margin = new Thickness(10, 3, 10, 4);
+            return new Border { Child = label, Background = Brush(Ink), BorderBrush = Tint(color, 0x80), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Left };
         }
 
         // Chữ trong suốt: chữ to, thoáng; chỉ việc đang làm có nền tối, thưởng là nhãn đặc màu.
@@ -144,9 +155,9 @@ namespace CampaignPoE2
             _progressBar.Visibility = _status.Visibility = Visibility.Collapsed;
             _body.Margin = new Thickness(8, 8, 8, 10);
 
-            var title = Text("", Accent, Body + 5, FontWeights.Bold);
+            var title = Text("", Gold, Body + 5, FontWeights.SemiBold);
             title.Inlines.Add(new Run(z.Name));
-            title.Inlines.Add(new Run($"   {act.IndexOf(z) + 1}/{act.Count}") { Foreground = Brush("#E5E5EA"), FontSize = Body, FontWeight = FontWeights.Normal });
+            title.Inlines.Add(new Run($"   {act.IndexOf(z) + 1}/{act.Count}") { Foreground = Brush(Sand), FontSize = Body, FontWeight = FontWeights.Normal });
             _body.Children.Add(title);
 
             var marks = Guide.Marks(z);
@@ -155,7 +166,7 @@ namespace CampaignPoE2
                 var pills = new WrapPanel();
                 foreach (var m in marks)
                 {
-                    var pill = Solid($"★ {m.label}{(m.optional ? " (tuỳ chọn)" : "")}", m.color, Body + 1);
+                    var pill = Label($"★  {m.label}{(m.optional ? " (tuỳ chọn)" : "")}", Soft(m.color), Body + 1);
                     pill.Margin = new Thickness(0, 0, 8, 4);
                     pills.Children.Add(pill);
                 }
@@ -163,37 +174,37 @@ namespace CampaignPoE2
             }
 
             int zone = _settings.Index, now = _progress.NextTask(zone);
-            var task = Text(now < 0 ? "✓ Xong vùng này" : z.Must[now], now < 0 ? Good : "#FFFFFF", Body + 3, FontWeights.SemiBold);
+            var task = Text(now < 0 ? "✓ Xong vùng này" : z.Must[now], now < 0 ? Good : Ivory, Body + 3, FontWeights.SemiBold);
             task.LineHeight = (Body + 3) * 1.4;
             task.Margin = new Thickness(11, 7, 11, 8);
-            var strip = new Border { Child = task, BorderBrush = Brush(now < 0 ? Good : "#FFD24A"), BorderThickness = new Thickness(4, 0, 0, 0), CornerRadius = new CornerRadius(4) };
-            var tick = Press(strip, TickNext, Brush("#B8000000"), 4);
+            var strip = new Border { Child = task, BorderBrush = Brush(now < 0 ? Good : Gold), BorderThickness = new Thickness(4, 0, 0, 0), CornerRadius = new CornerRadius(4) };
+            var tick = Press(strip, TickNext, Brush(Ink), 4);
             tick.ToolTip = "Bấm khi xong";
             Add(tick, 10);
 
             if (z.Move != null)
             {
-                var move = Text("→ " + z.Move, "#8FF0F5", Body + 1);
+                var move = Text("→  " + z.Move, Sand, Body + 1);
                 move.LineHeight = (Body + 1) * 1.45;
                 Add(move, 10);
             }
 
             int me = _settings.CharLevel, area = _settings.AreaLevel;
             if (me > 0 && area > 0 && !_settings.InTown && area - me > 3 + me / 16)
-                Add(Solid("⚠ Thấp cấp: dọn thêm quái", Warn, Body), 10);
+                Add(Label("⚠  Thấp cấp: dọn thêm quái", Coral, Body), 10);
             if (_settings.Debts.Count > 0)
             {
                 int missed = _settings.Debts[^1];
-                var debt = Solid($"⚠ Sót: {_zones[missed].Name}  ✕", Warn, Body);
+                var debt = Label($"⚠  Sót: {_zones[missed].Name}   ✕", Coral, Body);
                 debt.Cursor = System.Windows.Input.Cursors.Hand;
                 debt.MouseLeftButtonDown += (_, e) => { e.Handled = true; _progress.Dismiss(missed); Changed(); };
                 Add(debt, 10);
             }
 
             var next = _settings.Index + 1 < _zones.Count ? _zones[_settings.Index + 1] : null;
-            var then = Text(next == null ? "Hết chiến dịch" : $"Tiếp: {next.Name}", "#D1D1D6", Body);
+            var then = Text(next == null ? "Hết chiến dịch" : $"Tiếp: {next.Name}", Sand, Body);
             if (next != null)
-                foreach (var m in Guide.Marks(next)) then.Inlines.Add(new Run("  ★ " + m.label) { Foreground = Brush(m.color), FontWeight = FontWeights.SemiBold });
+                foreach (var m in Guide.Marks(next)) then.Inlines.Add(new Run("   ★ " + m.label) { Foreground = Brush(Soft(m.color)), FontWeight = FontWeights.SemiBold });
             Add(then, 10);
         }
     }
