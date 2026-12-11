@@ -9,6 +9,7 @@
 - Sang vùng kế = việc vùng trước tự tích. Thưởng vĩnh viễn (Weapon Set, Spirit, res, Life, Mana) tự đánh dấu khi game báo nhận; chưa thấy thì nhắc "⚠ Sót ở …" (bấm để ẩn).
 - Cảnh báo khi cấp lệch vùng, mẹo rush theo cấp, đồng hồ thời gian chơi.
 - Bám cửa sổ game, tự ẩn khi bạn chuyển sang app khác. Kéo bằng dòng tiêu đề để đổi chỗ.
+- Nút `↺`: chọn **Act này** (xoá ô tích của act, về đầu act) hoặc **Toàn bộ** (xoá hết, kể cả đồng hồ).
 - Boss chết game không ghi log: bấm dòng việc (hoặc Ctrl+Alt+Enter) nếu muốn tích ngay.
 
 ## Phím tắt (Ctrl+Alt + …)

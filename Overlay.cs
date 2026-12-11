@@ -36,7 +36,7 @@ namespace CampaignPoE2
         IntPtr _hwnd;
         Forms.NotifyIcon _tray;
         IntPtr _game;
-        bool _userHidden, _dragging, _shown = true;
+        bool _userHidden, _dragging, _shown = true, _askReset;
         uint _gamePid;
         [StructLayout(LayoutKind.Sequential)] struct Rect32 { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect32 r);
@@ -92,6 +92,7 @@ namespace CampaignPoE2
             DockPanel.SetDock(buttons, Dock.Right);
             buttons.Children.Add(Button("◀", () => Go(_settings.Index - 1)));
             buttons.Children.Add(Button("▶", () => Go(_settings.Index + 1)));
+            buttons.Children.Add(Button("↺", () => { _askReset = !_askReset; Render(); }));
             buttons.Children.Add(Button("✕", Close));
             bar.Children.Add(buttons);
             _header.Foreground = Brush("#C9B38A"); _header.FontSize = _settings.FontSize - 1;
@@ -172,6 +173,7 @@ namespace CampaignPoE2
             var z = _zones[_settings.Index];
             Header();
             _body.Children.Clear();
+            if (_askReset) ResetChoice();
             Missed();
             _body.Children.Add(new TextBlock
             {
@@ -204,6 +206,24 @@ namespace CampaignPoE2
             });
             _status.Text = ((_log.Path == null ? "Chưa thấy log game (mở PoE2 sẽ tự nhận)" : "") + _warning).Trim();
             _status.Visibility = _status.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        // ↺: chọn làm lại act đang đứng hay cả chiến dịch (bước chọn này chống bấm nhầm).
+        void ResetChoice()
+        {
+            var row = new WrapPanel();
+            row.Children.Add(new TextBlock { Text = "Reset:", Foreground = Brush("#FF9F6B"), Padding = new Thickness(0, 4, 4, 4) });
+            row.Children.Add(Button($"Act {_zones[_settings.Index].Act}", () => Reset(true)));
+            row.Children.Add(Button("Toàn bộ", () => Reset(false)));
+            row.Children.Add(Button("Huỷ", () => { _askReset = false; Render(); }));
+            _body.Children.Add(row);
+        }
+
+        void Reset(bool actOnly)
+        {
+            _askReset = false;
+            if (actOnly) _progress.ResetAct(); else _progress.Reset();
+            Changed();
         }
 
         // Cảnh báo cấp: lệch quá ngưỡng thì game giảm XP.
@@ -311,7 +331,8 @@ namespace CampaignPoE2
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
-            menu.Add("Nhân vật mới (xoá ô tích, về đầu)", null, (_, _) => { _progress.Reset(); Changed(); });
+            menu.Add("Reset act này", null, (_, _) => Reset(true));
+            menu.Add("Reset toàn bộ (nhân vật mới)", null, (_, _) => Reset(false));
             menu.Add("Phím tắt…", null, (_, _) => MessageBox.Show("Ctrl+Alt +\n" + string.Join("\n", _hotkeys.Select(h => h.label)), "CampaignPoE2"));
             menu.Add("Thoát", null, (_, _) => Close());
 

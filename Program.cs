@@ -83,6 +83,11 @@ namespace CampaignPoE2
                 Check(Guide.ParseReceived("x [INFO Client 1] #bob: i have received 2 Weapon Set") == null, "chat reward ignored");
                 Check(z.Sum(x => Guide.Bonuses(x).Count) >= 15, "bonus rules cover guide");
 
+                int two = z.FindIndex(x => x.Act == 2);
+                p.FinishAll(0); p.FinishAll(two); st.Index = two + 3;
+                p.ResetAct();
+                Check(st.Index == two && !p.Complete(two) && p.Complete(0), "reset act keeps other acts");
+
                 st.Index = At("Freythorn");
                 Check(p.Enter("The Riverbank") && st.Index == 0 && st.Done.Count == 0, "new character resets");
                 Check(Guide.ParseZone("2026/12/10 21:17:29 1 a [INFO Client 1] [SCENE] Set Source [(null)]") == "(null)" && !p.Enter("(null)"), "null scene ignored");

@@ -216,6 +216,15 @@ namespace CampaignPoE2
             return true;
         }
 
+        // Xoá tiến độ của act đang đứng, về vùng đầu act.
+        public void ResetAct()
+        {
+            int act = _zones[_s.Index].Act;
+            _s.Done.RemoveWhere(k => k.StartsWith($"{act}|") || k.StartsWith($"bonus|{act}|"));
+            _s.Debts.RemoveAll(i => _zones[i].Act == act);
+            _s.Index = Enumerable.Range(0, _zones.Count).First(i => _zones[i].Act == act);
+        }
+
         public void Reset()
         {
             _s.Done.Clear();
@@ -223,6 +232,7 @@ namespace CampaignPoE2
             _s.Index = 0;
             _s.CharLevel = 0;
             _s.Seconds = 0;
+            _s.AreaLevel = 0;
         }
     }
 
