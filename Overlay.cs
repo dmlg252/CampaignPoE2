@@ -41,6 +41,9 @@ namespace CampaignPoE2
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+        static readonly IntPtr HWND_TOPMOST = new(-1);
+        const int QUNS_RUNNING_D3D_FULL_SCREEN = 3;
 
         readonly List<Zone> _zones;
         readonly Settings _settings;
@@ -52,7 +55,7 @@ namespace CampaignPoE2
         WinEventProc _onForeground;     // giữ tham chiếu để bộ dọn rác không thu mất
         IntPtr _hwnd, _game, _hook;
         uint _gamePid;
-        bool _userHidden, _dragging, _peek;
+        bool _userHidden, _dragging, _peek, _warnedFullscreen;
         string _warning = "";
         int _tick;
         Tracker _tracker;                // nạp khi cần, để mở app không phải chờ
@@ -246,10 +249,25 @@ namespace CampaignPoE2
             bool show = _peek || !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
             Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
+            if (show)
+            {
+                // Game borderless / fullscreen tự đẩy mình lên trên cùng khi được bấm vào → giành lại chỗ trên cùng.
+                SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, 0x13); // NOSIZE | NOMOVE | NOACTIVATE
+                if (front == _gamePid) WarnExclusiveFullscreen();
+            }
             if (!show || _peek || _dragging || !GameArea(out var origin, out var size) || !GetWindowRect(_hwnd, out var me)) return;
             int x = origin.X + (int)(_settings.AnchorX * size.Right);
             int y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
+        }
+
+        // Fullscreen độc quyền (DirectX/Vulkan): Windows không cho cửa sổ nào vẽ đè → báo một lần qua khay.
+        void WarnExclusiveFullscreen()
+        {
+            if (_warnedFullscreen || SHQueryUserNotificationState(out int state) != 0 || state != QUNS_RUNNING_D3D_FULL_SCREEN) return;
+            _warnedFullscreen = true;
+            _tray?.ShowBalloonTip(10000, "CampaignPoE2 không hiện được trên game",
+                "Game đang ở chế độ Fullscreen. Vào Options › Graphics › Display Mode chọn \"Windowed Fullscreen\" để thấy bảng.", Forms.ToolTipIcon.Warning);
         }
 
         // Kéo thả: nhớ vị trí theo tỉ lệ cửa sổ game.
