@@ -1,4 +1,4 @@
-Xong: v1.8.0 đã phát hành (giao diện chữ trong suốt, nút lùi/tiến/thu gọn/✕, hiện số act).
+Xong: v1.9.0 đã phát hành (overlay giành lại trên cùng + báo Fullscreen độc quyền, DPI theo từng màn hình, tự căn giữa game Windowed).
 Tiếp: chỉnh theo phản hồi khi chơi thử.
 Mở: chưa đo / thử khi game đang chạy; Act 5–6 chưa chơi thử; chưa có mẹo boss.
 
