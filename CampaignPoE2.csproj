@@ -10,6 +10,9 @@
     <RootNamespace>CampaignPoE2</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- App là WPF (WinForms chỉ dùng icon khay): DPI đặt bằng manifest là đúng, bỏ cảnh báo kiểu WinForms. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <!-- Bớt luồng dọn rác nền và trả RAM thừa cho máy. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredCompilation>true</TieredCompilation>
