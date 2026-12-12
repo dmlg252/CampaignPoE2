@@ -9,7 +9,7 @@ Overlay WPF (.NET 11, không thư viện ngoài) chỉ dẫn rush campaign PoE2 
 ## Map
 `Core.cs` dữ liệu, đọc log, cài đặt · `Overlay.cs` cửa sổ, phím tắt, khay · `View.cs` giao diện (chữ trong suốt) · `Program.cs` khởi động + selftest · `Simulate.cs` giả lập + đo tốc độ · `guide.json` nội dung · `Ocr.cs` chụp + đọc chữ · `Tracker.cs` khớp bảng nhiệm vụ → tự tích (`quests.json` sinh bằng `tools/gen-quests.py`, `autotick.json` ghép việc ↔ bước; thử ảnh thật: `--ocr ảnh.png kq.txt`) · `make-icon.ps1` vẽ `app.ico`
 
-`Overlay.cs` (grep tên hàm rồi đọc đúng đoạn): khay `BuildTray` · điều hướng `Go/GoAct/TickNext/Reset` · ẩn/thu/khoá `Toggle*/SetPeek/SetLocked/ApplyMouse` · bám cửa sổ game `GameArea/Follow/Drag` · log `Poll/PickLog/FindLog/ReadLog` · lưu `Changed/Save`
+`Overlay.cs` (grep tên hàm rồi đọc đúng đoạn): khay `BuildTray` · điều hướng `Go/GoAct/TickNext/Reset` · ẩn/thu/khoá `Toggle*/SetPeek/SetLocked/ApplyMouse` · bám cửa sổ game `GameArea/Follow/Drag/CenterGame/WarnExclusiveFullscreen` (P/Invoke user32 khai báo đầu class, có sẵn `GetWindowRect/SetWindowPos/GetMonitorInfo`) · log `Poll/PickLog/FindLog/ReadLog` · lưu `Changed/Save`
 
 ## Gotchas
 - Exe một file: `release.ps1` (dùng nguồn nuget.org, bắt buộc `IncludeAllContentForSelfExtract`, nếu không WPF crash DirectWriteForwarder). Đường dẫn cạnh exe lấy từ `Environment.ProcessPath`.
