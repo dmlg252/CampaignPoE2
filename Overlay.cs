@@ -42,6 +42,10 @@ namespace CampaignPoE2
         [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
         [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
         [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr mon, ref MonitorInfo mi);
+        [StructLayout(LayoutKind.Sequential)] struct MonitorInfo { public int Size; public Rect32 Monitor, Work; public uint Flags; }
+        const int GWL_STYLE = -16, WS_CAPTION = 0x00C00000;
         static readonly IntPtr HWND_TOPMOST = new(-1);
         const int QUNS_RUNNING_D3D_FULL_SCREEN = 3;
 
@@ -142,6 +146,9 @@ namespace CampaignPoE2
             var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };
             auto.CheckedChanged += (_, _) => { _settings.AutoTick = auto.Checked; Save(); };
             menu.Add(auto);
+            var center = new Forms.ToolStripMenuItem("Căn giữa cửa sổ game (Windowed)") { Checked = _settings.CenterGame, CheckOnClick = true };
+            center.CheckedChanged += (_, _) => { _settings.CenterGame = center.Checked; _centeredGame = IntPtr.Zero; Save(); };
+            menu.Add(center);
             menu.Add("Chọn file Client.txt…", null, (_, _) => PickLog());
             menu.Add("Reset act này", null, (_, _) => Reset(true));
             menu.Add("Reset toàn bộ (nhân vật mới)", null, (_, _) => Reset(false));
@@ -242,6 +249,7 @@ namespace CampaignPoE2
         void Follow()
         {
             bool running = GameRunning;
+            if (running) CenterGame();
             GetWindowThreadProcessId(GetForegroundWindow(), out uint front);
             // Quay lại game thì bỏ chế độ xem, bám game như thường.
             if (_peek && running && front == _gamePid) { _peek = false; ApplyMouse(); }
@@ -259,6 +267,25 @@ namespace CampaignPoE2
             int x = origin.X + (int)(_settings.AnchorX * size.Right);
             int y = origin.Y + (int)(_settings.AnchorY * size.Bottom);
             if (x != me.Left || y != me.Top) SetWindowPos(_hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
+        }
+
+        // Game chế độ Windowed (có thanh tiêu đề) hay mở lệch màn hình → đặt vào giữa màn hình nó đang ở.
+        // Chỉ căn khi gặp cửa sổ mới hoặc cửa sổ đổi kích thước, nên người dùng tự kéo đi chỗ khác vẫn giữ nguyên.
+        IntPtr _centeredGame;
+        (int W, int H) _centeredSize;
+        void CenterGame()
+        {
+            if (!_settings.CenterGame || IsIconic(_game) || (GetWindowLong(_game, GWL_STYLE) & WS_CAPTION) != WS_CAPTION
+                || !GetWindowRect(_game, out var r)) return;
+            var size = (r.Right - r.Left, r.Bottom - r.Top);
+            if (_game == _centeredGame && size == _centeredSize) return;
+            _centeredGame = _game; _centeredSize = size;
+            var mi = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(MonitorFromWindow(_game, 2 /* NEAREST */), ref mi)) return;
+            var w = mi.Work;
+            int x = Math.Max(w.Left, w.Left + (w.Right - w.Left - size.Item1) / 2);
+            int y = Math.Max(w.Top, w.Top + (w.Bottom - w.Top - size.Item2) / 2);
+            if (x != r.Left || y != r.Top) SetWindowPos(_game, IntPtr.Zero, x, y, 0, 0, 0x15); // NOSIZE | NOZORDER | NOACTIVATE
         }
 
         // Fullscreen độc quyền (DirectX/Vulkan): Windows không cho cửa sổ nào vẽ đè → báo một lần qua khay.

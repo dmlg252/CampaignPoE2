@@ -10,3 +10,5 @@ Mở: chưa đo / thử khi game đang chạy; Act 5–6 chưa chơi thử; chư
 - Chỉ dẫn dễ hiểu (2026-12-12): viết lại guide.json (động từ đầu câu, nói rõ về town/nói ai), việc đánh số 1-2-3, việc kế ▶ vàng, xong ✓ gạch; chữ nhỏ hơn 2 cỡ. Khoá autotick đổi theo chữ mới (tiến độ đã tích theo chữ cũ sẽ mất). Mở: thử trong game.
 - Không hiện trong game (2026-12-12): game borderless/fullscreen tự lên trên cùng khi được bấm → `Follow` đặt lại HWND_TOPMOST mỗi nhịp khi đang hiện; Fullscreen độc quyền thì Windows chặn mọi overlay → bóng khay báo đổi sang "Windowed Fullscreen" (dò bằng SHQueryUserNotificationState). Mở: thử trong game thật.
 - Nhiều màn hình khác độ phóng to (2026-12-12): thêm `app.manifest` PerMonitorV2 (+ NoWarn WFO0003) → toạ độ game/overlay/OCR cùng là pixel thật; đã đo exe nhận DPI = 2. Mở: thử trên máy 2 màn hình thật.
+
+- 2026-12-12: overlay tự căn giữa cửa sổ game Windowed (khi gặp cửa sổ mới/đổi kích thước; kéo tay thì giữ). Tắt ở menu khay.

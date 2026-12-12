@@ -328,6 +328,7 @@ namespace CampaignPoE2
         public bool Locked { get; set; }
         public bool AutoTick { get; set; } = true;    // đọc bảng nhiệm vụ để tự tích
         public bool Collapsed { get; set; }             // thu gọn còn một dòng
+        public bool CenterGame { get; set; } = true;    // game Windowed: tự đặt cửa sổ game vào giữa màn hình
         public string LogPath { get; set; }
         public HashSet<string> Done { get; set; } = new();
         public List<int> Debts { get; set; } = new();
