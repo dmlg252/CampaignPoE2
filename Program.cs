@@ -19,6 +19,8 @@ namespace CampaignPoE2
             var guidePath = Path.Combine(dir, "guide.json");
             // --ocr <ảnh chụp cả màn hình game> <file kết quả>: xem app đọc được gì từ bảng nhiệm vụ.
             if (args.Length >= 3 && args[0] == "--ocr") return OcrFile(args[1], args[2]);
+            // --replay <Client.txt> <file kết quả>: chạy lại log từ đầu, ghi mỗi lần đổi vùng / việc được tích.
+            if (args.Length >= 3 && args[0] == "--replay") return Replay(guidePath, args[1], args[2]);
             if (args.Length >= 1 && args[0] == "--selftest")
                 return SelfTest(guidePath, args.Length > 1 ? args[1] : dir);
 
@@ -36,6 +38,28 @@ namespace CampaignPoE2
             RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
             var app = new Application();
             app.Run(new Overlay(zones, Settings.Load(settingsPath), settingsPath));
+            return 0;
+        }
+
+        static int Replay(string guidePath, string log, string output)
+        {
+            var zones = Guide.Load(guidePath);
+            var s = new Settings();
+            var progress = new Progress(zones, s);
+            var seen = new HashSet<string>();
+            var result = new List<string>();
+            // Game đang mở vẫn ghi log → mở cho phép chia sẻ ghi.
+            using var reader = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            while (reader.ReadLine() is { } line)
+            {
+                if (!progress.Feed(line)) continue;
+                var added = s.Done.Where(seen.Add).ToList();
+                var zone = Guide.ParseZone(line);
+                if (zone == null && added.Count == 0) continue;
+                result.Add($"{line[..Math.Min(19, line.Length)]} {zone} => [{s.Index}] {zones[s.Index].Name}"
+                    + (added.Count > 0 ? "  +" + string.Join(" +", added) : "") + (s.Debts.Count > 0 ? "  nợ " + string.Join(",", s.Debts) : ""));
+            }
+            File.WriteAllLines(output, result);
             return 0;
         }
 
@@ -178,12 +202,26 @@ namespace CampaignPoE2
                 st.Index = tomb; p.FinishAll(tomb - 1);
                 Check(!p.Enter("Cemetery of the Eternals") && st.Index == tomb, "return between tombs stays");
 
+                p.FinishAll(tomb + 1);
+                int cemetery2 = tomb + 2;
+                Check(p.Enter("Cemetery of the Eternals") && st.Index == cemetery2 && p.Complete(tomb), "return after both tombs goes on");
+
+                // Thưởng game không ghi log (kháng lạnh ở Clearfell) thì không nhắc sót.
                 st.Index = At("Clearfell"); st.Debts.Clear();
-                Check(p.Enter("The Grelwood") && st.Debts.SequenceEqual(new[] { At("Clearfell") }), "missed reward is reminded");
+                Check(p.Enter("The Grelwood") && st.Debts.Count == 0, "unlogged reward is not nagged");
+
+                int hunt = At("Hunting Grounds");
+                st.Index = hunt; st.Debts.Clear();
+                Check(p.Enter("Freythorn") && st.Debts.SequenceEqual(new[] { hunt }), "missed reward is reminded");
                 const string pre = "2026/12/10 21:45:24 1 a [INFO Client 1] : bob ";
-                Check(p.Feed(pre + "has received +10% to [Resistances|Cold Resistance].") && st.Debts.Count == 0, "reward from log clears reminder");
+                Check(p.Feed(pre + "has received 2 Weapon Set Passive Skill Points.") && st.Debts.Count == 0, "reward from log clears reminder");
+                st.Done.Remove($"2|Keth|{z[At("Keth")].Must[0]}");
+                st.Index = At("Keth");
+                Check(p.Feed(pre + "has received 2 Weapon Set Passive Skill Points.") && p.IsDone(At("Keth"), 0), "reward ticks its task");
                 Check(p.Feed(pre.Replace("bob ", "bob (Sorceress) ") + "is now level 7") && st.CharLevel == 7, "parse level");
                 Check(p.Feed("x [DEBUG Client 1] Generating level 15 area \"G1_town\" with seed 1") && st.InTown && st.AreaLevel == 15, "parse town area");
+                st.Debts.Add(0); p.FinishAll(0); p.Settle();
+                Check(!st.Debts.Contains(0), "finished debt is dropped");
                 Check(Guide.ParseReceived("x [INFO Client 1] #bob: i have received 2 Weapon Set") == null, "chat reward ignored");
                 Check(z.Sum(x => Guide.Bonuses(x).Count) >= 15, "bonus rules cover guide");
 

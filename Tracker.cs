@@ -350,7 +350,9 @@ namespace CampaignPoE2
                     }
                     if (o >= r.Before) continue;
                     if (progress.IsDone(i, t) || !_ticked.Add($"{i}|{t}")) continue;
-                    progress.Toggle(i, t);
+                    int zone = i;
+                    progress.FillBefore(zone, t, _rules.ContainsKey);
+                    progress.Toggle(zone, t);
                     changed = true;
                 }
             // Bắt kịp: mọi vùng trước vị trí đã đi qua → tích hết, trừ việc mà quest còn hiện trên bảng chưa làm (ghi nợ).
@@ -375,6 +377,7 @@ namespace CampaignPoE2
             }
             if (catchUp)
                 while (s.Index + 1 < zones.Count && zones[s.Index + 1].Act == act && progress.Complete(s.Index)) progress.MoveTo(s.Index + 1);
+            if (changed) progress.Settle();
             LastLow = low; LastPos = pos;
             return changed;
         }

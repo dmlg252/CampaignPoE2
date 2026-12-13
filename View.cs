@@ -177,8 +177,7 @@ namespace CampaignPoE2
                 Add(pills, 8);
             }
 
-            // Việc đang làm: bấm khi xong.
-            // Vùng có nhiều việc thì hiện hết: việc đã xong mờ + ✓, việc kế tiếp viền vàng. Bấm một việc để tích / bỏ tích.
+            // Vùng có nhiều việc thì hiện hết: việc đã xong mờ + ✓, việc kế tiếp viền vàng. App tự tích, không bấm tay.
             int t = _progress.NextTask(_settings.Index);
             for (int i = 0; i < z.Must.Length; i++)
             {
@@ -200,9 +199,8 @@ namespace CampaignPoE2
                 task.LineHeight = (Body + 1) * 1.45;
                 task.Margin = new Thickness(10, 5, 10, 6);
                 var strip = new Border { Child = task, BorderBrush = Brush(done ? Green : cur ? Yellow : Base), BorderThickness = new Thickness(5, 0, 0, 0), CornerRadius = new CornerRadius(5) };
-                var tick = Press(strip, () => { _progress.Toggle(_settings.Index, ti); Changed(); }, Brush("#401E1E2E"));
-                tick.ToolTip = done ? "Bấm để bỏ tích" : "Bấm khi xong";
-                Add(tick, ti == 0 ? 10 : 5);
+                strip.Background = Brush("#401E1E2E");
+                Add(strip, ti == 0 ? 10 : 5);
             }
 
             if (z.Move != null)

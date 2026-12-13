@@ -30,6 +30,7 @@
 {"key":"2|Mawdun Mine|Thả Risu, rồi nói Risu + Sekhema ở xe đầu","q":"OpenTheDesertGates","before":29},
 {"key":"2|Traitor's Passage|Tìm lối vào Halani Gates","q":"OpenTheDesertGates","before":26},
 {"key":"2|The Halani Gates|Giết Jamanra (cuối trận hắn chạy lên cầu thang, đuổi theo)","q":"OpenTheDesertGates","before":21},
+{"key":"2|The Halani Gates|Nói Zarka, rồi Sekhema ở xe đầu","q":"OpenTheDesertGates","before":19},
 {"key":"2|Mastodon Badlands|Tìm lối vào Bone Pits","q":"StealTheMastodonTusks","before":6},
 {"key":"2|The Bone Pits|Giết Iktab + Ekbab, nhặt Mastodon Tusks","q":"StealTheMastodonTusks","before":3},
 {"key":"2|The Bone Pits|Về Caravan nói Zarka","q":"StealTheMastodonTusks","before":2},

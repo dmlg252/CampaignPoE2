@@ -15,18 +15,17 @@ Vào [Releases](https://github.com/dmlg252/CampaignPoE2/releases/latest), tải 
 
 ## Tự động
 - Đọc `logs\Client.txt` (chỉ đọc, không đụng game): tự nhận vùng, cấp nhân vật, cấp vùng; mở app giữa chừng cũng tự đồng bộ.
-- Sang vùng kế = việc vùng trước tự tích. Thưởng vĩnh viễn (Weapon Set, Spirit, res, Life, Mana) tự đánh dấu khi game báo nhận; chưa thấy thì nhắc "⚠ Sót ở …" (bấm để ẩn).
+- Sang vùng kế = việc vùng trước tự tích. Điểm Weapon Set tự đánh dấu khi game báo nhận; chưa thấy thì nhắc "⚠ Sót ở …" (bấm để ẩn).
 - Cảnh báo khi cấp lệch vùng, mẹo rush theo cấp, đồng hồ thời gian chơi.
 - Bám cửa sổ game, tự ẩn khi bạn thu nhỏ, tắt game hoặc chuyển sang app khác. Chuột bấm **xuyên qua** bảng xuống game; muốn bấm vào bảng thì rê lên cụm nút góc phải và dừng một chút. Kéo nút ✥ để đổi chỗ. Mặc định chữ cỡ vừa, bảng hơi mờ; đổi ở menu khay: **Cỡ bảng**, **Độ mờ**.
 - Làm lại từ đầu: chuột phải icon khay → **Reset act này** hoặc **Reset toàn bộ**.
-- Boss, đồ, vật: app đọc chữ bảng nhiệm vụ bên phải màn hình (2 giây một lần, khi game ở trước) rồi tự tích. Cần game tiếng Anh, chạy cửa sổ / fullscreen không viền; tắt được ở menu khay. Chưa thử với bản 1.0. Việc nào không tự tích thì bấm dòng việc (hoặc Ctrl+Alt+Enter).
+- Boss, đồ, vật: app đọc chữ bảng nhiệm vụ bên phải màn hình (2 giây một lần, khi game ở trước) rồi tự tích. Cần game tiếng Anh, chạy cửa sổ / fullscreen không viền; tắt được ở menu khay. Không có bấm tích tay: việc mà bảng nhiệm vụ không báo được sẽ tự tích khi việc sau nó xong hoặc khi bạn sang vùng kế.
 
 ## Phím tắt (Ctrl+Alt + …)
 | Phím | Việc |
 |---|---|
 | → / ← | vùng tiếp / lùi |
 | ↓ / ↑ | act sau / act trước |
-| Enter | tích việc kế tiếp |
 | O | hiện việc tuỳ chọn |
 | L | khoá hẳn: bảng không nhận chuột kể cả khi rê lên nút |
 | H | ẩn / hiện |
@@ -38,7 +37,7 @@ Chuột phải icon dưới khay hệ thống: chọn `Client.txt`, nhân vật 
 App đọc `logs\Client.txt` của PoE2 (chỉ đọc) và tự nhảy tới vùng bạn vừa vào. Không tự nhận được thì chọn file qua menu khay.
 
 ## Ký hiệu
-Khung tối vạch vàng = việc làm ngay (bấm khi xong) · `★` thưởng quan trọng · nút trên cùng: lùi, tiến, thu gọn, ✕ thu về khay · Ctrl+Alt+O hiện việc tuỳ chọn
+Khung tối vạch vàng = việc làm ngay (tự tích ✓) · `★` thưởng quan trọng · nút trên cùng: lùi, tiến, thu gọn, ✕ thu về khay · Ctrl+Alt+O hiện việc tuỳ chọn
 
 Thưởng quan trọng hiện thành **nhãn màu** dưới tên vùng (vàng = Weapon Set, xanh = Spirit, đỏ/lam = res, tím = buff, Charm); dòng "Tiếp:" báo trước thưởng của vùng sau. Nút `✕` chỉ thu app về khay, thoát hẳn bằng menu khay → **Thoát**.
 

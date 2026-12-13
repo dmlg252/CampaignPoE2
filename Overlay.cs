@@ -91,7 +91,6 @@ namespace CampaignPoE2
                 (Key.Left, "← lùi", () => Go(_settings.Index - 1)),
                 (Key.Down, "↓ act sau", () => GoAct(1)),
                 (Key.Up, "↑ act trước", () => GoAct(-1)),
-                (Key.Enter, "Enter tích việc", TickNext),
                 (Key.O, "O tuỳ chọn", () => { _settings.ShowOptional = !_settings.ShowOptional; Changed(); }),
                 (Key.L, "L khoá chuột", () => SetLocked(!_settings.Locked)),
                 (Key.H, "H ẩn/hiện", ToggleHidden),
@@ -197,13 +196,6 @@ namespace CampaignPoE2
             int act = _zones[_settings.Index].Act + delta;
             int i = _zones.FindIndex(z => z.Act == act);
             if (i >= 0) Go(i);
-        }
-
-        void TickNext()
-        {
-            int t = _progress.NextTask(_settings.Index);
-            if (t >= 0) _progress.Toggle(_settings.Index, t); else _progress.MoveTo(_settings.Index + 1);
-            Changed();
         }
 
         void Reset(bool actOnly)

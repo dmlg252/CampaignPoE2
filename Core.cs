@@ -180,6 +180,19 @@ namespace CampaignPoE2
 
         public void Dismiss(int zone) => _s.Debts.Remove(zone);
 
+        // Vùng nợ đã làm xong hết (và không còn thiếu thưởng) → thôi nhắc.
+        public void Settle() => _s.Debts.RemoveAll(i => Complete(i) && !Owes(i));
+
+        // Còn nợ thưởng: chỉ tính thưởng mà game có ghi log (điểm Weapon Set). Spirit / máu / kháng không ghi → nhắc là báo sai.
+        bool Owes(int zone) => Guide.Bonuses(_zones[zone]).Any(b => b.log == "Weapon Set" && !Earned(zone, b.label));
+
+        // Tự tích được việc sau trong vùng → các việc đứng trước mà bảng nhiệm vụ không báo được (`ruled` = false) coi như xong.
+        public void FillBefore(int zone, int task, Func<string, bool> ruled)
+        {
+            for (int t = 0; t < task; t++)
+                if (!ruled(Key(zone, t))) _s.Done.Add(Key(zone, t));
+        }
+
         // Chuyển vùng bằng tay.
         public void MoveTo(int index)
         {
@@ -197,7 +210,7 @@ namespace CampaignPoE2
                 {
                     bool skipped = i != _s.Index && !Complete(i) && !_zones[i].Skippable;
                     if (i == _s.Index) FinishAll(i);
-                    if (skipped || Guide.Bonuses(_zones[i]).Any(b => !Earned(i, b.label)))
+                    if (skipped || Owes(i))
                     {
                         _s.Debts.Remove(i);
                         _s.Debts.Add(i);
@@ -217,7 +230,10 @@ namespace CampaignPoE2
                     if (what.Contains(log, StringComparison.OrdinalIgnoreCase) && !Earned(i, label))
                     {
                         _s.Done.Add(BonusKey(i, label));
-                        if (Complete(i) && Guide.Bonuses(_zones[i]).All(b => Earned(i, b.label))) _s.Debts.Remove(i);
+                        // Nhận thưởng = việc ghi thưởng đó đã xong.
+                        for (int t = 0; t < _zones[i].Must.Length; t++)
+                            if (_zones[i].Must[t].Contains(label) && !IsDone(i, t)) Toggle(i, t);
+                        if (Complete(i) && !Owes(i)) _s.Debts.Remove(i);
                         return true;
                     }
             return false;
@@ -249,7 +265,14 @@ namespace CampaignPoE2
             // Vào lại vùng đầu tiên khi đã đi xa = nhân vật mới.
             if (_s.Index > 3 && Guide.Normalize(name) == Guide.Normalize(_zones[0].Name)) { Reset(); return true; }
             int i = Guide.Match(_zones, _s.Index, name);
-            if (i < 0 || (i < _s.Index && Complete(i))) return false;
+            // Vùng đi hai lần (Cemetery…): lượt trước xong rồi thì đây là lượt sau đang chờ phía trước.
+            if (i >= 0 && i < _s.Index && Complete(i))
+                i = Enumerable.Range(_s.Index + 1, Math.Max(0, Math.Min(4, _zones.Count - _s.Index - 1)))
+                    // Chỉ khi mọi vùng xen giữa đã xong (đang giữa hai lăng mà quay về thì đứng yên).
+                    .Where(j => Guide.Normalize(_zones[j].Name) == Guide.Normalize(name) && !Complete(j)
+                        && Enumerable.Range(_s.Index + 1, j - _s.Index - 1).All(Complete))
+                    .DefaultIfEmpty(-1).First();
+            if (i < 0) return false;
             Advance(i);
             return true;
         }
