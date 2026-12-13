@@ -12,3 +12,4 @@ Mở: chưa đo / thử khi game đang chạy; Act 5–6 chưa chơi thử; chư
 - Nhiều màn hình khác độ phóng to (2026-12-12): thêm `app.manifest` PerMonitorV2 (+ NoWarn WFO0003) → toạ độ game/overlay/OCR cùng là pixel thật; đã đo exe nhận DPI = 2. Mở: thử trên máy 2 màn hình thật.
 
 - 2026-12-12: overlay tự căn giữa cửa sổ game Windowed (khi gặp cửa sổ mới/đổi kích thước; kéo tay thì giữ). Tắt ở menu khay.
+- 2026-12-13: chuột xuyên qua bảng, chỉ bấm được khi dừng trên cụm nút (`Hover`), kéo bằng nút ✥, menu "Cỡ bảng". Đã thử với cửa sổ game giả. Mở: thử trong game.
