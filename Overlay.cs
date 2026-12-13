@@ -149,7 +149,7 @@ namespace CampaignPoE2
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá chuột hoàn toàn (bật / tắt)", null, (_, _) => SetLocked(!_settings.Locked));
             var sizes = new Forms.ToolStripMenuItem("Cỡ bảng");
-            foreach (var (name, width, text) in new[] { ("Tí hon", 230, 11), ("Nhỏ", 250, 12), ("Vừa (mặc định)", 270, 13), ("Hơi to", 310, 15), ("Lớn", 350, 16) })
+            foreach (var (name, width, text) in new[] { ("Tí hon", 230, 11.0), ("Nhỏ", 250, 12), ("Vừa (mặc định)", 270, 13.5), ("Hơi to", 310, 15), ("Lớn", 350, 16) })
                 sizes.DropDownItems.Add(name, null, (_, _) => SetSize(width, text));
             menu.Add(sizes);
             var fade = new Forms.ToolStripMenuItem("Độ mờ");
@@ -270,7 +270,7 @@ namespace CampaignPoE2
             ApplyMouse();
         }
 
-        void SetSize(int width, int text)
+        void SetSize(int width, double text)
         {
             _settings.PanelWidth = width; _settings.TextSize = text;
             FontSize = text - 3;
