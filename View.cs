@@ -86,16 +86,31 @@ namespace CampaignPoE2
             return box;
         }
 
+        Border _frame;
+        StackPanel _buttons;
+
+        bool OverButtons(int x, int y)
+        {
+            if (_buttons == null || !_buttons.IsVisible) return false;
+            Point a = _buttons.PointToScreen(new Point()), b = _buttons.PointToScreen(new Point(_buttons.ActualWidth, _buttons.ActualHeight));
+            return x >= a.X && x < b.X && y >= a.Y && y < b.Y;
+        }
+
+        // Đang bấm được thì có nền mờ và nút rõ; bình thường nút mờ cho đỡ vướng mắt.
+        void ShowActive(bool active)
+        {
+            _frame.Background = active ? Brush("#8011111B") : Brushes.Transparent;
+            if (_buttons != null) _buttons.Opacity = active ? 1 : 0.45;
+        }
+
         UIElement BuildLayout()
         {
             // Viền tối quanh chữ vì không có nền.
             var outline = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 };
             outline.Freeze();
             _body.Effect = outline;
-            // Nền gần như vô hình để vẫn nắm kéo được bảng ở bất kỳ chỗ nào.
-            var frame = new Border { Margin = new Thickness(Edge), Background = Brush("#01000000"), Child = _body };
-            frame.MouseLeftButtonDown += (_, _) => Drag();
-            return frame;
+            _frame = new Border { Margin = new Thickness(Edge), Background = Brushes.Transparent, CornerRadius = new CornerRadius(8), Child = _body };
+            return _frame;
         }
 
         void Add(FrameworkElement element, double top)
@@ -122,10 +137,14 @@ namespace CampaignPoE2
             title.VerticalAlignment = VerticalAlignment.Center;
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            buttons.Children.Add(IconButton("\uE7C2", "Giữ và kéo để di chuyển", Drag));
             buttons.Children.Add(IconButton("", "Vùng trước", () => Go(_settings.Index - 1)));
             buttons.Children.Add(IconButton("", "Vùng sau", () => Go(_settings.Index + 1)));
             buttons.Children.Add(IconButton(_settings.Collapsed ? "" : "", _settings.Collapsed ? "Mở rộng" : "Thu gọn", ToggleCollapsed));
             buttons.Children.Add(IconButton("", "Thu về khay", HideToTray));
+
+            buttons.Opacity = _peek || _hover && !_settings.Locked ? 1 : 0.45;
+            _buttons = buttons;
 
             var row = new DockPanel();
             DockPanel.SetDock(buttons, Dock.Right);

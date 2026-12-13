@@ -32,6 +32,8 @@ namespace CampaignPoE2
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect32 r);
+        [DllImport("user32.dll")] static extern bool GetCursorPos(out Point32 p);
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect32 r);
         [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref Point32 p);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
@@ -124,6 +126,9 @@ namespace CampaignPoE2
             BuildTray();
             FindLog();
             SetLocked(_settings.Locked);
+            var hover = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(HoverMs) };
+            hover.Tick += (_, _) => Hover();
+            hover.Start();
             // Alt-tab vào / ra game: hiện, ẩn ngay chứ không đợi nhịp đồng hồ.
             _onForeground = (_, _, _, _, _, _, _) => { if (!GameRunning && FrontIsGame()) FindLog(); Follow(); };
             _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _onForeground, 0, 0, 0);
@@ -142,7 +147,11 @@ namespace CampaignPoE2
             menu.Add("Xem bảng (không cần game)", null, (_, _) => SetPeek(!_peek));
             _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) SetPeek(!_peek); };
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
-            menu.Add("Khoá / mở chuột", null, (_, _) => SetLocked(!_settings.Locked));
+            menu.Add("Khoá chuột hoàn toàn (bật / tắt)", null, (_, _) => SetLocked(!_settings.Locked));
+            var sizes = new Forms.ToolStripMenuItem("Cỡ bảng");
+            foreach (var (name, width, text) in new[] { ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
+                sizes.DropDownItems.Add(name, null, (_, _) => SetSize(width, text));
+            menu.Add(sizes);
             var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };
             auto.CheckedChanged += (_, _) => { _settings.AutoTick = auto.Checked; Save(); };
             menu.Add(auto);
@@ -223,10 +232,41 @@ namespace CampaignPoE2
             Changed();
         }
 
+        // Chuột xuyên qua bảng xuống game, trừ khi đã rê vào cụm nút (hoặc đang xem khi không có game).
         void ApplyMouse()
         {
+            bool active = _peek || _hover && !_settings.Locked;
             int style = GetWindowLong(_hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
-            SetWindowLong(_hwnd, GWL_EXSTYLE, _settings.Locked && !_peek ? style | WS_EX_TRANSPARENT : style & ~WS_EX_TRANSPARENT);
+            SetWindowLong(_hwnd, GWL_EXSTYLE, active ? style & ~WS_EX_TRANSPARENT : style | WS_EX_TRANSPARENT);
+            ShowActive(active);
+        }
+
+        const int HoverMs = 120;
+        bool _hover;
+        int _hoverTicks;
+
+        // Cửa sổ đang xuyên chuột không nhận được sự kiện chuột → tự hỏi vị trí con trỏ.
+        // Phải dừng trên cụm nút 2 nhịp và không giữ chuột trái, để lướt qua / đang chạy nhân vật không dính.
+        void Hover()
+        {
+            if (_dragging || _peek) return;
+            bool hover = false;
+            if (Opacity > 0 && !_settings.Locked && GetCursorPos(out var p))
+            {
+                if (_hover) hover = GetWindowRect(_hwnd, out var r) && p.X >= r.Left && p.X < r.Right && p.Y >= r.Top && p.Y < r.Bottom;
+                else if (OverButtons(p.X, p.Y) && (GetAsyncKeyState(1) & 0x8000) == 0) hover = ++_hoverTicks >= 2;
+                else _hoverTicks = 0;
+            }
+            if (hover == _hover) return;
+            _hover = hover; _hoverTicks = 0;
+            ApplyMouse();
+        }
+
+        void SetSize(int width, int text)
+        {
+            _settings.PanelWidth = width; _settings.TextSize = text;
+            FontSize = text - 3;
+            Changed();
         }
 
         void Changed() { Render(); Save(); }
