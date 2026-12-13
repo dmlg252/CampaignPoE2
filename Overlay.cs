@@ -149,9 +149,13 @@ namespace CampaignPoE2
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá chuột hoàn toàn (bật / tắt)", null, (_, _) => SetLocked(!_settings.Locked));
             var sizes = new Forms.ToolStripMenuItem("Cỡ bảng");
-            foreach (var (name, width, text) in new[] { ("Rất nhỏ", 250, 12), ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
+            foreach (var (name, width, text) in new[] { ("Tí hon (mặc định)", 230, 11), ("Rất nhỏ", 250, 12), ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
                 sizes.DropDownItems.Add(name, null, (_, _) => SetSize(width, text));
             menu.Add(sizes);
+            var fade = new Forms.ToolStripMenuItem("Độ mờ");
+            foreach (var (name, alpha) in new[] { ("Đậm", 1.0), ("Hơi mờ", 0.8), ("Mờ (mặc định)", 0.65), ("Rất mờ", 0.45) })
+                fade.DropDownItems.Add(name, null, (_, _) => { _settings.Alpha = alpha; Follow(); Save(); });
+            menu.Add(fade);
             var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };
             auto.CheckedChanged += (_, _) => { _settings.AutoTick = auto.Checked; Save(); };
             menu.Add(auto);
@@ -239,7 +243,11 @@ namespace CampaignPoE2
             int style = GetWindowLong(_hwnd, GWL_EXSTYLE) | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
             SetWindowLong(_hwnd, GWL_EXSTYLE, active ? style & ~WS_EX_TRANSPARENT : style | WS_EX_TRANSPARENT);
             ShowActive(active);
+            if (Opacity > 0) Opacity = Shade;
         }
+
+        // Đã rê vào cụm nút thì hiện đậm cho dễ đọc, còn lại mờ theo cài đặt.
+        double Shade => _hover && !_settings.Locked ? 1 : Math.Clamp(_settings.Alpha, 0.2, 1);
 
         const int HoverMs = 120;
         bool _hover;
@@ -295,7 +303,7 @@ namespace CampaignPoE2
             if (_peek && running && front == _gamePid) { _peek = false; ApplyMouse(); }
             // Bình thường chỉ hiện khi có game: chưa mở / thu nhỏ / tắt game đều ẩn.
             bool show = _peek || !_userHidden && running && !IsIconic(_game) && (front == _gamePid || front == (uint)Environment.ProcessId);
-            Opacity = show ? 1 : 0;   // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
+            Opacity = show ? Shade : 0;     // không Hide(): Hide/Show làm cửa sổ co lại còn 160x28
             Title = show ? "CampaignPoE2" : "CampaignPoE2 (ẩn)";
             if (show)
             {

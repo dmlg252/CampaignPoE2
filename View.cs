@@ -109,6 +109,7 @@ namespace CampaignPoE2
             var outline = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 1, Color = Colors.Black, Opacity = 1 };
             outline.Freeze();
             _body.Effect = outline;
+            TextOptions.SetTextFormattingMode(_body, TextFormattingMode.Display);   // chữ nhỏ vẫn nét
             _frame = new Border { Margin = new Thickness(Edge), Background = Brushes.Transparent, CornerRadius = new CornerRadius(8), Child = _body };
             return _frame;
         }
