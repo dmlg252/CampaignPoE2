@@ -13,3 +13,4 @@ Mở: chưa đo / thử khi game đang chạy; Act 5–6 chưa chơi thử; chư
 
 - 2026-12-12: overlay tự căn giữa cửa sổ game Windowed (khi gặp cửa sổ mới/đổi kích thước; kéo tay thì giữ). Tắt ở menu khay.
 - 2026-12-13: chuột xuyên qua bảng, chỉ bấm được khi dừng trên cụm nút (`Hover`), kéo bằng nút ✥, menu "Cỡ bảng". Đã thử với cửa sổ game giả. Mở: thử trong game.
+- 2026-12-13: mặc định chữ 13, rộng 270, đậm 85% (`Settings.Look=2`), menu "Cỡ bảng"/"Độ mờ". Đã đóng gói, chạy từ dist\release. Mở: người dùng xem lại trong game.
