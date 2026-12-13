@@ -149,7 +149,7 @@ namespace CampaignPoE2
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá chuột hoàn toàn (bật / tắt)", null, (_, _) => SetLocked(!_settings.Locked));
             var sizes = new Forms.ToolStripMenuItem("Cỡ bảng");
-            foreach (var (name, width, text) in new[] { ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
+            foreach (var (name, width, text) in new[] { ("Rất nhỏ", 250, 12), ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
                 sizes.DropDownItems.Add(name, null, (_, _) => SetSize(width, text));
             menu.Add(sizes);
             var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };

@@ -144,6 +144,9 @@ namespace CampaignPoE2
             buttons.Children.Add(IconButton("", "Thu về khay", HideToTray));
 
             buttons.Opacity = _peek || _hover && !_settings.Locked ? 1 : 0.45;
+            // Chữ nhỏ thì nút nhỏ theo, để tên vùng còn chỗ.
+            double scale = Math.Min(1, _settings.TextSize / 16);
+            buttons.LayoutTransform = new ScaleTransform(scale, scale);
             _buttons = buttons;
 
             var row = new DockPanel();
