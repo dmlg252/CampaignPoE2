@@ -316,9 +316,9 @@ namespace CampaignPoE2
         public int Index { get; set; }
         public double Left { get; set; } = 20;
         public double Top { get; set; } = 200;
-        public double PanelWidth { get; set; } = 230;
-        public double TextSize { get; set; } = 11;
-        public double Alpha { get; set; } = 0.65;       // độ đậm của bảng khi không rê chuột vào
+        public double PanelWidth { get; set; } = 270;
+        public double TextSize { get; set; } = 13;
+        public double Alpha { get; set; } = 0.85;       // độ đậm của bảng khi không rê chuột vào
         public int Look { get; set; }                   // đời giao diện của file cài đặt
         public double AnchorX { get; set; } = 0.005;    // vị trí so với cửa sổ game (tỉ lệ)
         public double AnchorY { get; set; } = 0.09;
@@ -340,8 +340,8 @@ namespace CampaignPoE2
             Settings s;
             try { s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Guide.Json); }
             catch (Exception e) when (e is IOException || e is JsonException || e is UnauthorizedAccessException) { s = new Settings(); }
-            // Cài đặt từ bản cũ (bảng to, đậm) → đổi một lần sang cỡ tí hon; sau đó tôn trọng lựa chọn ở menu khay.
-            if (s.Look < 1) { s.PanelWidth = 230; s.TextSize = 11; s.Look = 1; }
+            // Cài đặt từ bản cũ (bảng to, đậm) → đổi một lần sang cỡ mặc định mới; sau đó tôn trọng lựa chọn ở menu khay.
+            if (s.Look < 2) { s.PanelWidth = 270; s.TextSize = 13; s.Alpha = 0.85; s.Look = 2; }
             return s;
         }
 

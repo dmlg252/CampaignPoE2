@@ -149,11 +149,11 @@ namespace CampaignPoE2
             menu.Add("Ẩn / hiện", null, (_, _) => ToggleHidden());
             menu.Add("Khoá chuột hoàn toàn (bật / tắt)", null, (_, _) => SetLocked(!_settings.Locked));
             var sizes = new Forms.ToolStripMenuItem("Cỡ bảng");
-            foreach (var (name, width, text) in new[] { ("Tí hon (mặc định)", 230, 11), ("Rất nhỏ", 250, 12), ("Nhỏ", 280, 14), ("Vừa", 310, 15), ("Lớn", 350, 16) })
+            foreach (var (name, width, text) in new[] { ("Tí hon", 230, 11), ("Nhỏ", 250, 12), ("Vừa (mặc định)", 270, 13), ("Hơi to", 310, 15), ("Lớn", 350, 16) })
                 sizes.DropDownItems.Add(name, null, (_, _) => SetSize(width, text));
             menu.Add(sizes);
             var fade = new Forms.ToolStripMenuItem("Độ mờ");
-            foreach (var (name, alpha) in new[] { ("Đậm", 1.0), ("Hơi mờ", 0.8), ("Mờ (mặc định)", 0.65), ("Rất mờ", 0.45) })
+            foreach (var (name, alpha) in new[] { ("Đậm", 1.0), ("Hơi mờ (mặc định)", 0.85), ("Mờ", 0.65), ("Rất mờ", 0.45) })
                 fade.DropDownItems.Add(name, null, (_, _) => { _settings.Alpha = alpha; Follow(); Save(); });
             menu.Add(fade);
             var auto = new Forms.ToolStripMenuItem("Tự tích (đọc bảng nhiệm vụ)") { Checked = _settings.AutoTick, CheckOnClick = true };
